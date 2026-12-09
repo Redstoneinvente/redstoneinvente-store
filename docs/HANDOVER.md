@@ -1,0 +1,107 @@
+# Redstoneinvente — handover
+
+## What’s built
+
+- **Storefront:** home, shop by model, model pages, product page (exact-fit box, colourway in the URL, gallery, coverage, contents, shipping and install summaries), cart, guest checkout, order confirmation with retry, free printables, installation, support/compatibility, about, policies, share images, sitemap.
+- **Commerce core:** server-side quote (price, stock, shipping, tax recomputed on the server), stock reservation while the shopper is on the payment page (60 min, then released), Peach Payments Hosted Checkout V2, signed result verification, idempotent result handling (redirect + webhook + retries apply once), failed/cancelled/expired payments with retry, late-payment and double-payment detection, amount mismatch detection.
+- **Admin** (`/admin`, HTTP Basic auth): open orders with exact model, pick list, mark shipped with tracking, stock editing, interest counts + CSV, email outbox, launch checklist.
+
+## Safety model (why nothing can be sold by accident)
+
+`DEPLOY_ENV` defaults to **production** when unset. In production:
+
+- A variant is sold only if `purchase: "available"`, `fitVerified`, `productionApproved`, a **confirmed** price, at least one image, and stock > 0.
+- Shipping rates are offered only when `confirmed: true` with real amounts.
+- Unconfirmed (“draft”) facts and policies are hidden.
+- `PAYMENTS_MODE` can only be `peach-live` or is forced to `disabled`; the simulator returns 404.
+- Checkout stays closed until every required launch check passes (`/admin/launch` or `npm run check:launch`).
+- Emails are only sent when `EMAIL_SENDING_ENABLED=true`. Otherwise they queue in `/admin/outbox`.
+
+## Inputs still needed for launch
+
+1. **Product artwork and photos** for each variant. None were available in this session; the site shows labelled outline illustrations until you add them. Wanted: full rear on the phone, camera-module close-up, edge/material close-up, flat artwork.
+2. **Verified physical fit** per variant (Xperia 1 VI Teardown Light/Dark/Red; Shutter when ready).
+3. **Production approval** of each variant.
+4. **Final prices** in MUR.
+5. **Confirmed product facts:** coverage, package contents, material/finish/thickness/adhesive (only what you can substantiate), case compatibility.
+6. **Measured packed weights** per SKU (or per shipping tier) if you use weight-based rates.
+7. **Shipping:** carriers, rates for Mauritius and each international destination, delivery estimates, tracked or not.
+8. **Returns policy**, and confirmation of the draft shipping, privacy and terms text.
+9. **Tax:** whether you are VAT-registered (set `store.tax`).
+10. **Installation steps** confirmed against the real product.
+11. **Printable PDFs** and their real printing instructions.
+12. **Peach Payments merchant account** (Mauritius): sandbox and live credentials; webhook signing enabled; your domain allow-listed.
+13. **Contact email**, optional Reddit post link (`COMMUNITY_URL`), **public domain** (`SITE_URL`), email provider (Resend) with a verified sending domain.
+14. **Hosting** with a persistent disk.
+
+## Everyday tasks
+
+### Update price or launch a variant
+Edit the variant in `src/config/catalog.ts`:
+```ts
+price: confirmed(125000),     // MUR 1,250.00 (minor units)
+purchase: "available",
+fitVerified: true,
+productionApproved: true,
+images: [{ src: "/products/xperia-1-vi/teardown-dark/rear.jpg", alt: "…", kind: "photo", width: 1600, height: 2000 }],
+```
+Redeploy. Then set stock in `/admin/stock`.
+
+### Update stock
+`/admin/stock` → enter units on hand → Save. “Held” units are in shoppers’ active checkouts and come back automatically.
+
+### Add artwork / images
+Put files under `public/products/<device>/<design>-<colourway>/`, add them to the variant’s `images` (first image is the hero). Use `kind: "render"` for renders, which are labelled as renders. Images in `public/` are public: never put private files there.
+
+### Confirm product copy
+Change `draft(...)` to `confirmed(...)` in `catalog.ts` (`productFacts`) and `store.ts` (policies, install guide, FAQ). Drafts are visible only in local/staging, marked “draft”.
+
+### Add a device model
+1. Add its id to `DeviceId` and an entry to `devices` in `catalog.ts`.
+2. Add its outline to `GEOMETRY` in `src/components/device-art.tsx` (copy the numbers from the line-drawing SVG).
+3. Add variants when a physical skin exists. Without variants, the model page offers interest registration.
+4. Printables: drop the PDF at the path in `printable.file`. The download appears automatically once the file exists.
+
+### Configure shipping
+`src/config/shipping.ts`: enable a zone, list its countries, set each rate’s `amount` (flat) or `bands` (weight-based, needs measured `packedWeightGrams`), `estimate: confirmed("…")`, `confirmed: true`.
+Planning estimates you gave (100–150 g per 50 bare skins with liners; roughly 400–500 g per 50 carded and sleeved skins in one parcel) are **not** used in calculations. Weigh one packed order per SKU and enter that.
+
+### Fulfil an order
+`/admin` lists paid orders with the exact phone model. Open one, pick by model + design + colourway (SKU), pack, then “Mark shipped” with the tracking number. A shipping email is queued and sent if sending is enabled.
+Statuses to watch: **Needs review** (provider flagged, amount mismatch, or a second payment: refund in Peach), **Paid — stock conflict** (paid after stock ran out: restock or refund).
+
+## Payments: Peach Payments
+
+Why Peach: it has a Mauritius entity, supports MUR, and offers a hosted checkout with a sandbox. Stripe’s published country list (46 countries) did not show Mauritius in what I could verify, and MUR is not among PayPal’s 24 REST currencies. MIPS is a local alternative with a hosted payment zone, if Peach onboarding doesn’t work out (the provider interface in `src/lib/payments/types.ts` is where it would plug in).
+
+Integration (from developer.peachpayments.com docs, read through search because the docs host was blocked from this environment):
+OAuth token → `POST /v2/checkout` → redirect to `redirectUrl` → signed POST to `/api/payments/peach/return` and signed webhook to `/api/payments/peach/webhook` (HMAC-SHA256 over sorted key+value pairs).
+
+**Not yet exercised against Peach** (no credentials). Before going live:
+1. In Peach’s sandbox dashboard: copy entity ID, secret token, client ID/secret, merchant ID; enable webhook signing; allow-list your staging domain; set the webhook URL `https://<staging>/api/payments/peach/webhook`.
+2. Deploy staging with `DEPLOY_ENV=staging`, `PAYMENTS_MODE=peach-sandbox` and the credentials.
+3. Place a sandbox order: a successful payment, a declined card, and a cancelled payment. Confirm each order status in `/admin`, stock movement, and that the webhook arrives (check server logs for “invalid signature”). If Peach signs different fields or uses a different payload shape, adjust `src/lib/payments/peach.ts` / `common.ts`.
+4. Set `PEACH_SANDBOX_VERIFIED=true` in production, add live credentials, `PAYMENTS_MODE=peach-live`.
+
+## Deploy
+
+Any Node 22 host with a persistent disk (a VPS, Fly.io or Railway with a volume, or Render with a disk). Not serverless: SQLite needs a disk.
+
+```bash
+docker build -t redstoneinvente .
+docker run -p 3000:3000 -v redstone-data:/data --env-file .env.production redstoneinvente
+```
+or `npm ci && npm run build && npm start` with the env vars set. Put HTTPS in front. Back up `/data/store.db` daily (e.g. `sqlite3 store.db ".backup backup.db"`).
+
+### Environment variables
+See `.env.example`. Required in production: `SITE_URL` (https), `DATABASE_PATH`, `PAYMENTS_MODE=peach-live`, the five `PEACH_*` credentials, `PEACH_SANDBOX_VERIFIED=true`, `CONTACT_EMAIL`, `ADMIN_PASSWORD` (12+ chars). For email: `EMAIL_SENDING_ENABLED=true`, `RESEND_API_KEY`, `EMAIL_FROM`.
+
+### Development fixtures (never active in production)
+- Payment simulator (`src/lib/payments/simulator.ts`, `/dev/pay/[tx]`).
+- `TEST_MODE_PRICE_MINOR` (MUR 990) and each rate’s `testAmount`.
+- `scripts/seed-dev.ts` test stock (refuses to run unless DEPLOY_ENV is local/staging).
+
+## Design notes
+
+- Research (through search; direct fetches were blocked here, and Sony’s domains refuse automated access). dbrand: device first, design in the URL, plain statements of what a skin covers and how it works with cases. Bellroy: a consistent set of close-ups, each captioned with the detail it shows. Sony product pages (from familiarity, not re-checked): restraint, one idea per section, hardware shown large.
+- The visual system: warm off-white, near-black ink, a stone “stage” for product imagery, Redstone red only for the brand mark, focus and the Xperia’s red-marked detail. Geist type. The Xperia outlines are your own drawings from XperiVerdict, so camera geometry is accurate per generation.

@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+
+// Simulate a production server with an attempted unsafe configuration.
+delete process.env.DEPLOY_ENV;
+process.env.PAYMENTS_MODE = "simulator";
+process.env.DATABASE_PATH = ":memory:";
+
+const { paymentsMode, isProduction } = await import("@/lib/env");
+const { sellability } = await import("@/lib/sellability");
+const { visible, draft, confirmed } = await import("@/lib/fact");
+const { buildQuote, shippingCountries } = await import("@/lib/quote");
+const { checkoutOpen, launchChecks } = await import("@/lib/launch");
+const { variants } = await import("@/config/catalog");
+const { simulatorProvider } = await import("@/lib/payments/simulator");
+
+describe("production guards", () => {
+  it("defaults to production and refuses the simulator", () => {
+    expect(isProduction()).toBe(true);
+    expect(paymentsMode()).toBe("disabled");
+    expect(() => simulatorProvider()).toThrow();
+  });
+  it("hides draft facts", () => {
+    expect(visible(draft("x"))).toBeNull();
+    expect(visible(confirmed("x"))).toEqual({ value: "x", isDraft: false });
+  });
+  it("sells nothing until every variant check is cleared", () => {
+    for (const v of variants) {
+      const s = sellability(v);
+      expect(s.sellable).toBe(false);
+      expect(s.price).toBeNull();
+    }
+    const ready = {
+      ...variants[0],
+      purchase: "available" as const,
+      fitVerified: true,
+      productionApproved: true,
+      price: confirmed(125000),
+      images: [{ src: "/x.jpg", alt: "x", kind: "photo" as const, width: 1, height: 1 }],
+    };
+    expect(sellability(ready)).toMatchObject({ sellable: true, price: 125000, testPrice: false });
+  });
+  it("offers no unconfirmed shipping rates", () => {
+    expect(shippingCountries()).toEqual([]);
+    expect(buildQuote([], "MU", null, () => 0).noShipping).toBe(true);
+  });
+  it("keeps checkout closed while launch checks fail", () => {
+    expect(checkoutOpen().open).toBe(false);
+    expect(launchChecks().filter((c) => c.required && !c.ok).length).toBeGreaterThan(0);
+  });
+});

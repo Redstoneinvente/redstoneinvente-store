@@ -1,0 +1,12 @@
+node_modules
+.next
+data/*.db*
+.env*
+!.env.example
+test-results
+screenshots
+*.tsbuildinfo
+next-env.d.ts
+# Private business files: never commit or publish
+private/
+*cost*tracker*

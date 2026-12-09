@@ -1,0 +1,106 @@
+import fs from "node:fs";
+import path from "node:path";
+import { devices, variants, type Device, type Variant } from "@/config/catalog";
+import { designsForDevice, getDesign, productPath } from "./catalog";
+import { stockLevels } from "./inventory";
+import { sellability } from "./sellability";
+
+export type VariantView = {
+  sku: string;
+  device: string;
+  design: string;
+  colorway: string;
+  colorwayName: string;
+  tone: string;
+  href: string;
+  price: number | null;
+  testPrice: boolean;
+  sellable: boolean;
+  available: number;
+  images: Variant["images"];
+};
+
+export function variantView(v: Variant, stock = stockLevels()): VariantView {
+  const s = sellability(v);
+  return {
+    sku: v.sku,
+    device: v.device,
+    design: v.design,
+    colorway: v.colorway,
+    colorwayName: v.colorwayName,
+    tone: v.tone,
+    href: productPath(v),
+    price: s.price,
+    testPrice: s.testPrice,
+    sellable: s.sellable,
+    available: s.sellable ? (stock[v.sku]?.available ?? 0) : 0,
+    images: v.images,
+  };
+}
+
+export function allVariantViews(): VariantView[] {
+  const stock = stockLevels();
+  return variants.map((v) => variantView(v, stock));
+}
+
+/** Public file under /public exists (printable PDFs, product images). */
+export function publicFileExists(p: string): boolean {
+  if (!p.startsWith("/") || p.includes("..")) return false;
+  try {
+    return fs.statSync(path.join(process.cwd(), "public", p)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+export type PhysicalStatus = "on-sale" | "sold-out" | "in-development" | "none";
+
+export type DeviceView = {
+  device: Device;
+  printable: boolean;
+  physical: PhysicalStatus;
+  fromPrice: number | null;
+  testPrice: boolean;
+  interest: boolean;
+};
+
+export function deviceView(d: Device, views = allVariantViews()): DeviceView {
+  const vs = views.filter((v) => v.device === d.id);
+  const sellable = vs.filter((v) => v.sellable);
+  const inStock = sellable.filter((v) => v.available > 0);
+  const prices = sellable.map((v) => v.price!).filter((p) => p != null);
+  const physical: PhysicalStatus =
+    inStock.length > 0 ? "on-sale" : sellable.length > 0 ? "sold-out" : vs.length > 0 ? "in-development" : "none";
+  return {
+    device: d,
+    printable: !!d.printable && publicFileExists(d.printable.file),
+    physical,
+    fromPrice: prices.length ? Math.min(...prices) : null,
+    testPrice: sellable.some((v) => v.testPrice),
+    // Interest is offered wherever a physical skin is not currently buyable.
+    interest: d.interest || physical === "in-development" || physical === "sold-out",
+  };
+}
+
+export function allDeviceViews(): DeviceView[] {
+  const views = allVariantViews();
+  return devices.map((d) => deviceView(d, views));
+}
+
+export function designViews(deviceId: string) {
+  const views = allVariantViews();
+  return designsForDevice(deviceId).map((design) => {
+    const vs = views.filter((v) => v.device === deviceId && v.design === design.id);
+    const sellable = vs.filter((v) => v.sellable);
+    return {
+      design,
+      variants: vs,
+      sellable: sellable.length > 0,
+      inStock: sellable.some((v) => v.available > 0),
+      fromPrice: sellable.length ? Math.min(...sellable.map((v) => v.price!)) : null,
+      testPrice: sellable.some((v) => v.testPrice),
+    };
+  });
+}
+
+export const designName = (id: string) => getDesign(id)?.name ?? id;

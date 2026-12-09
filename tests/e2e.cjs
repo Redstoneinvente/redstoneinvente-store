@@ -1,0 +1,273 @@
+/**
+ * End-to-end checks against a running store in local/simulator mode.
+ *   DEPLOY_ENV=local PAYMENTS_MODE=simulator npm run dev   (after scripts/seed-dev.ts)
+ *   node tests/e2e.cjs [baseUrl]
+ * Uses the system Playwright. Exits non-zero on the first failed check.
+ */
+const { chromium, devices } = require("playwright");
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+
+const BASE = process.argv[2] || "http://localhost:3000";
+const ADMIN = { username: "admin", password: process.env.ADMIN_PASSWORD || "local-admin-pass-123" };
+let passed = 0;
+const step = async (name, fn) => {
+  try {
+    await fn();
+    passed++;
+    console.log("✔", name);
+  } catch (e) {
+    console.error("✘", name, "\n ", e.message);
+    process.exitCode = 1;
+    throw e;
+  }
+};
+
+async function setStock(browser, sku, n) {
+  const ctx = await browser.newContext({ httpCredentials: ADMIN });
+  const p = await ctx.newPage();
+  await p.goto(`${BASE}/admin/stock`);
+  await p.fill(`input[name="stock:${sku}"]`, String(n));
+  await p.click("text=Save stock");
+  await p.waitForURL(/saved=1/);
+  await ctx.close();
+}
+
+async function checkout(page, country = "MU") {
+  await page.goto(`${BASE}/checkout?country=${country}`);
+  await page.fill("#f-email", "buyer@example.com");
+  await page.fill("#f-phone", "+230 5000 0000");
+  await page.fill("#f-name", "Test Buyer");
+  await page.fill("#f-line1", "1 Royal Road");
+  await page.fill("#f-city", "Port Louis");
+  await page.check('input[name="confirmModel"]');
+  await page.click("button.btn-block");
+  await page.waitForURL(/\/dev\/pay\//);
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    // Reset stock for a predictable run.
+    await setStock(browser, "RI-X1VI-TDN-LGT", 12);
+    await setStock(browser, "RI-X1VI-TDN-DRK", 3);
+    await setStock(browser, "RI-X1VI-TDN-RED", 0);
+
+    const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+
+    await step("direct variant link opens the product with compatibility visible", async () => {
+      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=light`);
+      await page.getByRole("heading", { level: 1, name: "Teardown skin for Xperia 1 VI" }).waitFor();
+      await page.getByText("Fits: Sony Xperia 1 VI").waitFor();
+      await page.getByText("Colourway: Light").waitFor();
+      assert.match(await page.title(), /Teardown skin for Sony Xperia 1 VI — Light/);
+      const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+      assert.ok(og && og.includes("opengraph-image"));
+    });
+
+    await step("colourway switch updates the URL and selection", async () => {
+      await page.click('a.choice:has-text("Dark")');
+      await page.waitForURL(/colorway=dark/);
+      await page.getByText("Colourway: Dark").waitFor();
+      await page.getByText("In stock — 3 left").waitFor();
+    });
+
+    await step("out-of-stock variant offers interest instead of add to cart", async () => {
+      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=red`);
+      await page.getByText("Out of stock", { exact: true }).waitFor();
+      assert.equal(await page.locator(".pdp-buy button:has-text('Add to cart')").count(), 0);
+      await page.getByRole("button", { name: "Register interest" }).waitFor();
+    });
+
+    await step("concept design is not purchasable", async () => {
+      await page.goto(`${BASE}/shop/xperia-1-vi/shutter`);
+      await page.getByText("In development — not yet for sale").waitFor();
+      assert.equal(await page.locator(".pdp-buy button:has-text('Add to cart')").count(), 0);
+    });
+
+    await step("add to cart, change quantity, remove item", async () => {
+      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=light`);
+      await page.click('.pdp-buy button[aria-label="Increase quantity"]');
+      await page.click(".pdp-buy button:has-text('Add to cart')");
+      await page.getByText("Added Teardown — Light").waitFor();
+      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=dark`);
+      await page.click(".pdp-buy button:has-text('Add to cart')");
+      await page.goto(`${BASE}/cart`);
+      await page.locator(".line-device", { hasText: "For Sony Xperia 1 VI" }).first().waitFor();
+      assert.equal(await page.locator(".line").count(), 2);
+      assert.equal(await page.locator(".cart-count").innerText(), "3");
+      const light = page.locator(".line", { hasText: "Light" });
+      await light.locator('button[aria-label="Increase quantity"]').click();
+      await page.waitForFunction(() => document.querySelector(".cart-count")?.textContent === "4");
+      await page.locator(".line", { hasText: "Dark" }).locator("button:has-text('Remove')").click();
+      await page.waitForFunction(() => document.querySelectorAll(".line").length === 1);
+      await page.getByText("MUR 2,970").first().waitFor(); // 3 × test price 990
+      await page.locator(".totals .grand", { hasText: "MUR 3,070" }).waitFor(); // + MUR 100 test shipping
+    });
+
+    await step("checkout validates required fields", async () => {
+      await page.goto(`${BASE}/checkout`);
+      await page.locator(".summary").getByText("For Sony Xperia 1 VI").waitFor();
+      await page.click("button.btn-block");
+      await page.getByText("Please check the highlighted fields.").waitFor();
+      await page.getByText("Please confirm your phone model").waitFor();
+    });
+
+    let orderUrl;
+    await step("complete a sandbox (simulator) order", async () => {
+      await checkout(page);
+      await page.getByText("Development payment simulator").waitFor();
+      await page.click('button[data-sim="approve"]');
+      await page.waitForURL(/\/order\/RI-/);
+      orderUrl = page.url();
+      await page.getByRole("heading", { name: "Thank you. Your order is confirmed." }).waitFor();
+      await page.getByText("For Sony Xperia 1 VI").waitFor();
+      await page.getByText("3 × Teardown skin — Light").waitFor();
+      await page.waitForFunction(() => document.querySelector(".cart-count")?.textContent === "0");
+    });
+
+    await step("stock was decremented by the paid order", async () => {
+      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=light`);
+      await page.getByText("In stock", { exact: true }).waitFor(); // 9 left (>5 shows plain)
+      const actx = await browser.newContext({ httpCredentials: ADMIN });
+      const a = await actx.newPage();
+      await a.goto(`${BASE}/admin/stock`);
+      assert.equal(await a.inputValue('input[name="stock:RI-X1VI-TDN-LGT"]'), "9");
+      await actx.close();
+    });
+
+    await step("declined payment, then cancel, then retry succeeds", async () => {
+      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=dark`);
+      await page.click(".pdp-buy button:has-text('Add to cart')");
+      await checkout(page);
+      await page.click('button[data-sim="decline"]');
+      await page.getByRole("heading", { name: "Payment didn’t go through." }).waitFor();
+      await page.click("text=Try payment again");
+      await page.waitForURL(/\/dev\/pay\//);
+      await page.click('button[data-sim="cancel"]');
+      await page.getByRole("heading", { name: "Payment cancelled." }).waitFor();
+      await page.click("text=Try payment again");
+      await page.waitForURL(/\/dev\/pay\//);
+      await page.click('button[data-sim="approve"]');
+      await page.getByRole("heading", { name: "Thank you. Your order is confirmed." }).waitFor();
+    });
+
+    await step("duplicate payment notifications are ignored", async () => {
+      // Re-post the approved simulator result for the first order to the webhook twice.
+      const ref = new URL(orderUrl).pathname.split("/").pop();
+      const tx = `${ref.replace("-", "")}A1`;
+      const sim = await ctx.newPage();
+      // The simulator page for a paid attempt still renders its signed forms.
+      await sim.goto(`${BASE}/dev/pay/${tx}`);
+      const fields = await sim.locator('form:has(button[data-sim="approve"]) input').evaluateAll((els) =>
+        Object.fromEntries(els.map((e) => [e.name, e.value])),
+      );
+      const body = new URLSearchParams(fields).toString();
+      const headers = { "content-type": "application/x-www-form-urlencoded" };
+      const r1 = await sim.request.post(`${BASE}/api/payments/simulator/webhook`, { data: body, headers });
+      const r2 = await sim.request.post(`${BASE}/api/payments/simulator/webhook`, { data: body, headers });
+      assert.equal(r1.status(), 200);
+      assert.equal((await r2.json()).duplicate, true);
+      const bad = await sim.request.post(`${BASE}/api/payments/simulator/webhook`, {
+        data: body.replace(/amount=[^&]+/, "amount=1.00"),
+        headers,
+      });
+      assert.equal(bad.status(), 401);
+      await sim.close();
+    });
+
+    await step("stock conflict: cart blocks checkout when stock drops", async () => {
+      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=light`);
+      await page.click('.pdp-buy button[aria-label="Increase quantity"]');
+      await page.click('.pdp-buy button[aria-label="Increase quantity"]');
+      await page.click(".pdp-buy button:has-text('Add to cart')");
+      await setStock(browser, "RI-X1VI-TDN-LGT", 1);
+      await page.goto(`${BASE}/cart`);
+      await page.getByText("Only 1 left").waitFor();
+      assert.equal(await page.locator(".summary button.btn-block[disabled]").count(), 1);
+      await page.locator(".line").locator("button:has-text('Remove')").click();
+      await setStock(browser, "RI-X1VI-TDN-LGT", 9);
+    });
+
+    await step("register interest for an unavailable model", async () => {
+      await page.goto(`${BASE}/shop/xperia-1-v`);
+      await page.getByRole("heading", { name: "Want a vinyl skin for the Xperia 1 V?" }).waitFor();
+      await page.fill('input[type="email"]', "fan@example.com");
+      await page.click("button:has-text('Register interest')");
+      await page.getByText("We’ll email you once").waitFor();
+    });
+
+    await step("admin lists the order with exact model and can mark it shipped", async () => {
+      const actx = await browser.newContext({ httpCredentials: ADMIN });
+      const a = await actx.newPage();
+      const ref = new URL(orderUrl).pathname.split("/").pop();
+      await a.goto(`${BASE}/admin`);
+      await a.locator("tr", { hasText: ref }).getByText("3 × Sony Xperia 1 VI · Teardown Light").waitFor();
+      await a.goto(`${BASE}/admin/orders/${ref}`);
+      await a.fill("#tracking", "RR123456789MU");
+      await a.click("text=Mark shipped and queue email");
+      await a.getByText("Marked as shipped").waitFor();
+      await a.goto(`${BASE}/admin/outbox`);
+      await a.getByText(`Your Redstoneinvente order ${ref} has shipped`).waitFor();
+      await a.getByText("Sending is off").waitFor();
+      await a.goto(`${BASE}/admin/interest`);
+      await a.locator("td", { hasText: "xperia-1-v" }).first().waitFor();
+      const csv = await a.request.get(`${BASE}/admin/interest/csv`);
+      assert.match(await csv.text(), /fan@example.com/);
+      await actx.close();
+      const anon = await browser.newContext();
+      const r = await anon.request.get(`${BASE}/admin`);
+      assert.equal(r.status(), 401);
+      await anon.close();
+    });
+
+    await step("printable PDFs: hidden until supplied, then downloadable", async () => {
+      const file = path.join(__dirname, "..", "public", "printables", "xperia-1-iv.pdf");
+      const existed = fs.existsSync(file);
+      if (!existed) fs.writeFileSync(file, "%PDF-1.4\n% test fixture created by tests/e2e.cjs, deleted after the test\n%%EOF\n");
+      try {
+        await page.goto(`${BASE}/printables`);
+        const link = page.locator("#xperia-1-iv a:has-text('Download PDF')");
+        await link.waitFor();
+        const href = await link.getAttribute("href");
+        const r = await page.request.get(`${BASE}${href}`);
+        assert.equal(r.status(), 200);
+        assert.match(r.headers()["content-type"], /pdf/);
+        await page.locator("#xperia-1-viii").getByText("PDF not uploaded yet").waitFor();
+      } finally {
+        if (!existed) fs.unlinkSync(file);
+      }
+    });
+
+    await step("keyboard: skip link first, focus visible", async () => {
+      const d = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const p = await d.newPage();
+      await p.goto(`${BASE}/`);
+      await p.keyboard.press("Tab");
+      assert.equal(await p.evaluate(() => document.activeElement?.textContent), "Skip to content");
+      await p.keyboard.press("Tab");
+      const outline = await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+      assert.notEqual(outline, "none");
+      await d.close();
+    });
+
+    await step("share image and sitemap respond", async () => {
+      const og = await page.request.get(`${BASE}/shop/xperia-1-vi/teardown/opengraph-image`);
+      assert.equal(og.status(), 200);
+      assert.match(og.headers()["content-type"], /image\/png/);
+      const sm = await page.request.get(`${BASE}/sitemap.xml`);
+      assert.match(await sm.text(), /shop\/xperia-1-vi\/teardown/);
+    });
+
+    await step("no client-side errors", async () => {
+      assert.deepEqual(errors, []);
+    });
+  } finally {
+    await browser.close();
+    console.log(`\n${passed} checks passed${process.exitCode ? ", with failures" : ""}.`);
+  }
+})().catch(() => (process.exitCode = 1));
