@@ -2,6 +2,7 @@
 
 import { useActionState, useId } from "react";
 import { registerInterest, type InterestState } from "@/app/actions";
+import { STATIC_PREVIEW } from "@/lib/base";
 
 export function InterestForm({
   device,
@@ -14,7 +15,12 @@ export function InterestForm({
   deviceName?: string;
   devices?: { id: string; name: string }[];
 }) {
-  const [state, action, pending] = useActionState<InterestState, FormData>(registerInterest, null);
+  const [state, action, pending] = useActionState<InterestState, FormData>(
+    STATIC_PREVIEW
+      ? async () => ({ ok: true, message: "Sign-ups are off in this preview. On the live store this registers your email." })
+      : registerInterest,
+    null,
+  );
   const id = useId();
   if (state?.ok) return <p className="alert alert-ok" role="status">{state.message}</p>;
   return (

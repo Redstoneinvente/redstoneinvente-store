@@ -7,6 +7,7 @@ import { useCart } from "@/components/cart";
 import { DeviceArt } from "@/components/device-art";
 import type { DeviceId } from "@/config/catalog";
 import { formatMoney } from "@/lib/money";
+import { STATIC_PREVIEW } from "@/lib/base";
 
 export function useQuote(country: string | null, rate: string | null) {
   const { lines, ready } = useCart();
@@ -14,7 +15,7 @@ export function useQuote(country: string | null, rate: string | null) {
   const [, start] = useTransition();
   const key = JSON.stringify(lines) + country + rate;
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || STATIC_PREVIEW) return;
     let live = true;
     start(async () => {
       const r = await quoteCart(lines, country, rate);
@@ -52,6 +53,20 @@ export function CartView() {
   const { lines, ready, setQty, remove } = useCart();
   const [country, setCountry] = useState<string>("MU");
   const q = useQuote(country, null);
+
+  if (STATIC_PREVIEW && ready && lines.length > 0)
+    return (
+      <div className="stack-l" style={{ padding: "24px 0 96px" }}>
+        <p className="lede">
+          {lines.reduce((n, l) => n + l.qty, 0)} item{lines.reduce((n, l) => n + l.qty, 0) === 1 ? "" : "s"} in your cart.
+        </p>
+        <p className="alert alert-info">
+          This is a static preview. Prices, shipping and checkout are worked out by the store’s server, which isn’t
+          running here.
+        </p>
+        <div><Link className="btn btn-ghost" href="/shop">Keep browsing</Link></div>
+      </div>
+    );
 
   if (!ready || (lines.length > 0 && !q))
     return <p className="muted" aria-live="polite" style={{ padding: "40px 0" }}>Loading your cart…</p>;

@@ -70,32 +70,44 @@ async function checkout(page, country = "MU") {
     });
 
     await step("colourway switch updates the URL and selection", async () => {
-      await page.click('a.choice:has-text("Dark")');
+      const sw = page.getByRole("switch", { name: "Dark colourway" });
+      assert.equal(await sw.getAttribute("aria-checked"), "false");
+      await sw.click();
       await page.waitForURL(/colorway=dark/);
+      assert.equal(await sw.getAttribute("aria-checked"), "true");
       await page.getByText("Colourway: Dark").waitFor();
       await page.getByText("In stock — 3 left").waitFor();
+      await page.getByRole("img", { name: /Teardown Dark artwork/ }).first().waitFor();
+      // keyboard: Space toggles back to Light
+      await sw.focus();
+      await page.keyboard.press("Space");
+      await page.waitForURL(/colorway=light/);
+      await page.getByText("Colourway: Light").waitFor();
+      // a fresh load of a ?colorway= link lands on that colourway
+      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=dark`);
+      assert.equal(await page.getByRole("switch", { name: "Dark colourway" }).getAttribute("aria-checked"), "true");
     });
 
     await step("out-of-stock variant offers interest instead of add to cart", async () => {
       await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=red`);
       await page.getByText("Out of stock", { exact: true }).waitFor();
-      assert.equal(await page.locator(".pdp-buy button:has-text('Add to cart')").count(), 0);
+      assert.equal(await page.locator(".pdp-buy button:has-text('Add to cart'):visible").count(), 0);
       await page.getByRole("button", { name: "Register interest" }).waitFor();
     });
 
     await step("concept design is not purchasable", async () => {
       await page.goto(`${BASE}/shop/xperia-1-vi/shutter`);
       await page.getByText("In development — not yet for sale").waitFor();
-      assert.equal(await page.locator(".pdp-buy button:has-text('Add to cart')").count(), 0);
+      assert.equal(await page.locator(".pdp-buy button:has-text('Add to cart'):visible").count(), 0);
     });
 
     await step("add to cart, change quantity, remove item", async () => {
       await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=light`);
-      await page.click('.pdp-buy button[aria-label="Increase quantity"]');
-      await page.click(".pdp-buy button:has-text('Add to cart')");
+      await page.click('.pdp-buy button[aria-label="Increase quantity"]:visible');
+      await page.click(".pdp-buy button:has-text('Add to cart'):visible");
       await page.getByText("Added Teardown — Light").waitFor();
       await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=dark`);
-      await page.click(".pdp-buy button:has-text('Add to cart')");
+      await page.click(".pdp-buy button:has-text('Add to cart'):visible");
       await page.goto(`${BASE}/cart`);
       await page.locator(".line-device", { hasText: "For Sony Xperia 1 VI" }).first().waitFor();
       assert.equal(await page.locator(".line").count(), 2);
@@ -142,7 +154,7 @@ async function checkout(page, country = "MU") {
 
     await step("declined payment, then cancel, then retry succeeds", async () => {
       await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=dark`);
-      await page.click(".pdp-buy button:has-text('Add to cart')");
+      await page.click(".pdp-buy button:has-text('Add to cart'):visible");
       await checkout(page);
       await page.click('button[data-sim="decline"]');
       await page.getByRole("heading", { name: "Payment didn’t go through." }).waitFor();
@@ -182,9 +194,9 @@ async function checkout(page, country = "MU") {
 
     await step("stock conflict: cart blocks checkout when stock drops", async () => {
       await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=light`);
-      await page.click('.pdp-buy button[aria-label="Increase quantity"]');
-      await page.click('.pdp-buy button[aria-label="Increase quantity"]');
-      await page.click(".pdp-buy button:has-text('Add to cart')");
+      await page.click('.pdp-buy button[aria-label="Increase quantity"]:visible');
+      await page.click('.pdp-buy button[aria-label="Increase quantity"]:visible');
+      await page.click(".pdp-buy button:has-text('Add to cart'):visible");
       await setStock(browser, "RI-X1VI-TDN-LGT", 1);
       await page.goto(`${BASE}/cart`);
       await page.getByText("Only 1 left").waitFor();

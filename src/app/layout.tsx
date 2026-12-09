@@ -7,6 +7,7 @@ import { CartProvider } from "@/components/cart";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { isTestEnv, paymentsMode, siteUrl, deployEnv } from "@/lib/env";
+import { STATIC_PREVIEW } from "@/lib/base";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -31,7 +32,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a href="#main" className="skip">Skip to content</a>
         {test && (
           <aside className="testbar" aria-label="Test mode">
-            Test store ({deployEnv()}, payments: {paymentsMode()}). Prices, stock and draft copy are placeholders. No real orders.
+            {STATIC_PREVIEW
+              ? "Preview for review, not the live store. Test prices and draft copy. Cart totals, checkout and sign-ups need the store’s server and are off here."
+              : `Test store (${deployEnv()}, payments: ${paymentsMode()}). Prices, stock and draft copy are placeholders. No real orders.`}
           </aside>
         )}
         <CartProvider>

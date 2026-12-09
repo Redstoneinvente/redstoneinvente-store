@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Builds a static, read-only preview of the store for review (e.g. GitHub Pages).
+# Test mode: test prices, dev stock and draft copy, with a banner. No server, so
+# cart totals, checkout, sign-ups and admin don't work in the preview.
+# Usage: scripts/build-preview.sh [/base-path] [out-dir]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+BASE="${1:-/redstoneinvente-preview}"
+OUT="${2:-preview-out}"
+PORT=3200
+TMP="$(mktemp -d)"
+export DEPLOY_ENV=staging PAYMENTS_MODE=simulator STATIC_PREVIEW=1 NEXT_PUBLIC_STATIC_PREVIEW=1
+export NEXT_PUBLIC_BASE_PATH="$BASE" DATABASE_PATH="$TMP/preview.db" SITE_URL="http://localhost:$PORT"
+unset ADMIN_PASSWORD
+rm -rf "$OUT" && mkdir -p "$OUT"
+npx next build
+node --experimental-strip-types scripts/seed-dev.ts
+npx next start -p "$PORT" >"$TMP/server.log" 2>&1 &
+PID=$!
+trap 'kill $PID 2>/dev/null; rm -rf "$TMP"' EXIT
+for _ in $(seq 1 60); do curl -sf -o /dev/null "http://localhost:$PORT$BASE" && break; sleep 1; done
+node scripts/crawl-preview.mjs "http://localhost:$PORT" "$BASE" "$OUT"
+mkdir -p "$OUT/_next" && cp -r .next/static "$OUT/_next/static"
+cp -r public/. "$OUT/"
+echo "Preview written to $OUT"

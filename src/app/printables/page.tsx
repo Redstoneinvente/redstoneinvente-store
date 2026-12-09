@@ -5,6 +5,7 @@ import { DeviceArt } from "@/components/device-art";
 import { Draft } from "@/components/fact";
 import { isTestEnv } from "@/lib/env";
 import { visible } from "@/lib/fact";
+import { withBase } from "@/lib/base";
 import { deviceView, formatFileSize, publicFileSize } from "@/lib/storefront";
 
 export const metadata: Metadata = {
@@ -43,7 +44,7 @@ export default function Printables() {
                     </p>
                   </div>
                   {has ? (
-                    <a className="btn btn-small" href={d.printable!.file} download aria-label={`Download PDF for the ${d.name}`}>
+                    <a className="btn btn-small" href={withBase(d.printable!.file)} download aria-label={`Download PDF for the ${d.name}`}>
                       Download PDF
                     </a>
                   ) : (
@@ -55,7 +56,7 @@ export default function Printables() {
                     {d.printable!.designs.map((x) => (
                       <li key={x.name}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={x.preview} alt={`${x.name} printable design for the ${d.short}, flat artwork`} loading="lazy" width={160} height={350} />
+                        <img src={withBase(x.preview)} alt={`${x.name} printable design for the ${d.short}, flat artwork`} loading="lazy" width={160} height={350} />
                         <span className="small">{x.name}</span>
                       </li>
                     ))}

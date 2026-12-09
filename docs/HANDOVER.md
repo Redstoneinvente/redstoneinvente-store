@@ -91,6 +91,18 @@ OAuth token → `POST /v2/checkout` → redirect to `redirectUrl` → signed POS
 3. Place a sandbox order: a successful payment, a declined card, and a cancelled payment. Confirm each order status in `/admin`, stock movement, and that the webhook arrives (check server logs for “invalid signature”). If Peach signs different fields or uses a different payload shape, adjust `src/lib/payments/peach.ts` / `common.ts`.
 4. Set `PEACH_SANDBOX_VERIFIED=true` in production, add live credentials, `PAYMENTS_MODE=peach-live`.
 
+## Review preview (GitHub Pages)
+
+`scripts/build-preview.sh [/base-path] [out-dir]` builds a static, read-only copy of the store in test mode (test prices, dev stock, draft copy, a banner saying it's a preview). It runs the store locally, saves every public page as HTML, and copies the assets. GitHub Pages can't run the server, so in the preview the cart shows a notice instead of totals, checkout and admin are absent, and sign-ups show a notice. It is marked noindex and robots-disallowed.
+
+To update the hosted preview: run the script, copy `preview-out/` into the preview repository, commit and push. Pages republishes in a minute or two.
+
+## Product images and the colourway switch
+
+The Teardown Light and Dark images are the flat artwork from the 1 VI printable (Detailed pages), labelled “Artwork” on the site. Replace them with photos when you have them (`kind: "photo"`). Red has no artwork yet, so it shows an illustration.
+
+On the product page every colourway is rendered up front; the Light/Dark switch shows one and keeps `?colorway=` in the URL. Any other colourway appears as a chip under “Also in”.
+
 ## Deploy
 
 Any Node 22 host with a persistent disk (a VPS, Fly.io or Railway with a volume, or Render with a disk). Not serverless: SQLite needs a disk.

@@ -256,7 +256,10 @@ export const variants: Variant[] = [
     fitVerified: false,
     productionApproved: false,
     price: null,
-    images: [],
+    images: [
+      { src: "/products/xperia-1-vi/teardown-light.webp", alt: "Teardown Light artwork for the Xperia 1 VI, full rear", kind: "flat", caption: "Full rear · Light", width: 817, height: 1800 },
+      { src: "/products/xperia-1-vi/teardown-light-camera.webp", alt: "Teardown Light artwork, camera module area close-up", kind: "flat", caption: "Camera module area", width: 883, height: 838 },
+    ],
     packedWeightGrams: null,
   },
   {
@@ -270,7 +273,10 @@ export const variants: Variant[] = [
     fitVerified: false,
     productionApproved: false,
     price: null,
-    images: [],
+    images: [
+      { src: "/products/xperia-1-vi/teardown-dark.webp", alt: "Teardown Dark artwork for the Xperia 1 VI, full rear", kind: "flat", caption: "Full rear · Dark", width: 817, height: 1800 },
+      { src: "/products/xperia-1-vi/teardown-dark-camera.webp", alt: "Teardown Dark artwork, camera module area close-up", kind: "flat", caption: "Camera module area", width: 883, height: 838 },
+    ],
     packedWeightGrams: null,
   },
   {

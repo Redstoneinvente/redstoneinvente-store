@@ -10,3 +10,4 @@ next-env.d.ts
 # Private business files: never commit or publish
 private/
 *cost*tracker*
+preview-out/

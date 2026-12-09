@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { withBase } from "@/lib/base";
 import Image from "next/image";
 import { devices, variants } from "@/config/catalog";
 import { story } from "@/config/store";
@@ -29,14 +30,14 @@ export default function Home() {
 
           <div className="hero-stage-wrap">
             <div className="hero-stage">
-              {teardown.map((v, i) => (
+              {(teardown.some((v) => v.images[0]) ? teardown.filter((v) => v.images[0]) : teardown).map((v, i) => (
                 <figure key={v.sku}>
                   {v.images[0] ? (
-                    <Image src={v.images[0].src} alt={v.images[0].alt} width={v.images[0].width} height={v.images[0].height} priority={i === 1} className="phone" />
+                    <Image src={withBase(v.images[0].src)} alt={v.images[0].alt} width={v.images[0].width} height={v.images[0].height} priority={i === 0} className="phone" />
                   ) : (
                     <DeviceArt device={featured.id} mode="render" tone={v.tone} className="phone" title={`${featured.name}, Teardown ${v.colorwayName} colourway (illustration)`} />
                   )}
-                  <figcaption>{v.colorwayName}</figcaption>
+                  <figcaption>{v.colorwayName}{v.images[0] ? ` · ${v.images[0].kind === "photo" ? "photo" : v.images[0].kind === "render" ? "render" : "artwork"}` : ""}</figcaption>
                 </figure>
               ))}
             </div>
