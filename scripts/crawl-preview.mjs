@@ -42,4 +42,9 @@ const nf = await fetch(origin + base + "/__preview-not-found");
 save("404.html", await nf.text());
 fs.writeFileSync(path.join(out, "robots.txt"), "User-agent: *\nDisallow: /\n");
 fs.writeFileSync(path.join(out, ".nojekyll"), "");
-console.log(`${seen.size} paths crawled`);
+const pages = fs.readdirSync(out, { recursive: true }).filter((f) => String(f).endsWith("index.html")).length;
+console.log(`${pages} pages saved`);
+if (pages < 10) {
+  console.error("Too few pages saved; is the right server running on this port?");
+  process.exit(1);
+}

@@ -13,11 +13,12 @@ export DEPLOY_ENV=staging PAYMENTS_MODE=simulator STATIC_PREVIEW=1 NEXT_PUBLIC_S
 export NEXT_PUBLIC_BASE_PATH="$BASE" DATABASE_PATH="$TMP/preview.db" SITE_URL="http://localhost:$PORT"
 unset ADMIN_PASSWORD
 rm -rf "$OUT" && mkdir -p "$OUT"
+if curl -s -o /dev/null "http://localhost:$PORT"; then echo "Port $PORT is in use; stop that server first." >&2; exit 1; fi
 npx next build
 node --experimental-strip-types scripts/seed-dev.ts
-npx next start -p "$PORT" >"$TMP/server.log" 2>&1 &
+setsid npx next start -p "$PORT" >"$TMP/server.log" 2>&1 &
 PID=$!
-trap 'kill $PID 2>/dev/null; rm -rf "$TMP"' EXIT
+trap 'kill -- -$PID 2>/dev/null; rm -rf "$TMP"' EXIT
 for _ in $(seq 1 60); do curl -sf -o /dev/null "http://localhost:$PORT$BASE" && break; sleep 1; done
 node scripts/crawl-preview.mjs "http://localhost:$PORT" "$BASE" "$OUT"
 mkdir -p "$OUT/_next" && cp -r .next/static "$OUT/_next/static"
