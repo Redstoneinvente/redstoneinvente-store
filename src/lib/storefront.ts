@@ -53,6 +53,16 @@ export function publicFileExists(p: string): boolean {
   }
 }
 
+/** Size of a public file in bytes, or null if missing. */
+export function publicFileSize(p: string): number | null {
+  if (!publicFileExists(p)) return null;
+  return fs.statSync(path.join(process.cwd(), "public", p)).size;
+}
+
+export function formatFileSize(bytes: number): string {
+  return bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`;
+}
+
 export type PhysicalStatus = "on-sale" | "sold-out" | "in-development" | "none";
 
 export type DeviceView = {

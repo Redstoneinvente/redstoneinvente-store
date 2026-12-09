@@ -18,7 +18,7 @@
  * Prices are integers in minor units of the store currency (MUR cents):
  *   MUR 1,250.00 => 125000
  */
-import { type Fact, draft } from "@/lib/fact";
+import { type Fact, confirmed, draft } from "@/lib/fact";
 
 export type DeviceId =
   | "xperia-1-vi"
@@ -44,7 +44,9 @@ export type Device = {
   /** Free printable paper skin. `file` is a path under /public. */
   printable?: {
     file: string;
-    /** Real printing instructions from the supplied PDF. Leave null until supplied. */
+    /** The designs in the PDF, in page order, each with a preview cut from its page. */
+    designs: { name: string; preview: string }[];
+    /** Printing instructions. Only state what the supplied PDF supports. */
     instructions: Fact<string[]> | null;
   };
   /** Whether visitors can register interest in a physical skin for this model. */
@@ -118,6 +120,13 @@ export type ProductFacts = {
 
 /* ------------------------------------------------------------------ */
 
+/** Printing steps, taken from what the supplied PDFs contain (an A4 calibration page, then one design per page). */
+const PRINT_STEPS = confirmed([
+  "Print on A4 paper at 100% (“Actual size”). Turn off “Fit to page” and “Shrink to fit”.",
+  "Page 1 is a calibration page. Measure the square: it should be exactly 50 × 50 mm. If it isn’t, your printer is scaling the page, so change the setting and print again.",
+  "The pages after it hold one design each. Print only the ones you want.",
+]);
+
 export const devices: Device[] = [
   {
     id: "xperia-1-vi",
@@ -129,7 +138,16 @@ export const devices: Device[] = [
       "Open Settings → About phone. The model name should read “Xperia 1 VI”.",
     ),
     notCompatibleWith: ["xperia-1-v", "xperia-1-vii"],
-    printable: { file: "/printables/xperia-1-vi.pdf", instructions: null },
+    printable: {
+      file: "/printables/xperia-1-vi.pdf",
+      designs: [
+        { name: "Detailed Light", preview: "/printables/previews/vi-2.webp" },
+        { name: "Detailed Dark", preview: "/printables/previews/vi-3.webp" },
+        { name: "Simplified Light", preview: "/printables/previews/vi-4.webp" },
+        { name: "Simplified Dark", preview: "/printables/previews/vi-5.webp" },
+      ],
+      instructions: PRINT_STEPS,
+    },
     interest: false,
   },
   {
@@ -139,7 +157,14 @@ export const devices: Device[] = [
     art: "xperia-1-iv",
     identify: draft("Open Settings → About phone. The model name should read “Xperia 1 IV”."),
     notCompatibleWith: ["xperia-1-v"],
-    printable: { file: "/printables/xperia-1-iv.pdf", instructions: null },
+    printable: {
+      file: "/printables/xperia-1-iv.pdf",
+      designs: [
+        { name: "Light", preview: "/printables/previews/iv-2.webp" },
+        { name: "Red", preview: "/printables/previews/iv-3.webp" },
+      ],
+      instructions: PRINT_STEPS,
+    },
     interest: true,
   },
   {
@@ -167,7 +192,14 @@ export const devices: Device[] = [
     art: "xperia-1-viii",
     identify: draft("Open Settings → About phone. The model name should read “Xperia 1 VIII”."),
     notCompatibleWith: ["xperia-1-vii"],
-    printable: { file: "/printables/xperia-1-viii.pdf", instructions: null },
+    printable: {
+      file: "/printables/xperia-1-viii.pdf",
+      designs: [
+        { name: "Light", preview: "/printables/previews/viii-2.webp" },
+        { name: "Dark", preview: "/printables/previews/viii-3.webp" },
+      ],
+      instructions: PRINT_STEPS,
+    },
     interest: true,
   },
 ];

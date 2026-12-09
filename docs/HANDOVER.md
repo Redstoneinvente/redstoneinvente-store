@@ -29,7 +29,7 @@
 8. **Returns policy**, and confirmation of the draft shipping, privacy and terms text.
 9. **Tax:** whether you are VAT-registered (set `store.tax`).
 10. **Installation steps** confirmed against the real product.
-11. **Printable PDFs** and their real printing instructions.
+11. **Printables:** the Xperia 1 IV, 1 VI and 1 VIII PDFs are live. The “Xperia 1 V” file is held back: its pages are labelled “Xperia 1 VI” inside (see below). Any cutting/applying steps you want added to the printing instructions.
 12. **Peach Payments merchant account** (Mauritius): sandbox and live credentials; webhook signing enabled; your domain allow-listed.
 13. **Contact email**, optional Reddit post link (`COMMUNITY_URL`), **public domain** (`SITE_URL`), email provider (Resend) with a verified sending domain.
 14. **Hosting** with a persistent disk.
@@ -60,7 +60,15 @@ Change `draft(...)` to `confirmed(...)` in `catalog.ts` (`productFacts`) and `st
 1. Add its id to `DeviceId` and an entry to `devices` in `catalog.ts`.
 2. Add its outline to `GEOMETRY` in `src/components/device-art.tsx` (copy the numbers from the line-drawing SVG).
 3. Add variants when a physical skin exists. Without variants, the model page offers interest registration.
-4. Printables: drop the PDF at the path in `printable.file`. The download appears automatically once the file exists.
+4. Printables: drop the PDF at the path in `printable.file` and list its designs in `printable.designs` (name + preview image). The download appears automatically once the file exists.
+
+### Add or replace a printable PDF
+1. Copy the PDF to `public/printables/<device-id>.pdf`.
+2. Make one preview per design page (about 360 px tall is plenty), e.g. with poppler and any image tool:
+   `pdftoppm -r 150 -png -f 2 public/printables/xperia-1-iv.pdf /tmp/iv`, crop to the phone, save as WebP in `public/printables/previews/`.
+3. Update `designs` in `catalog.ts` in page order. Printing steps (`PRINT_STEPS`) describe the calibration page; edit them if a file is laid out differently.
+
+**Held back: `Xperia_1_V_Kyocera_A4_1.pdf`.** The outlines measure about 72 × 165 mm (close to the Xperia 1 V), but the page titles embedded in the file read “Xperia 1 VI – Detailed Light/Dark, Simplified Light/Dark”. Those titles don’t render in every PDF viewer, so some printers would show them and some wouldn’t. Re-export with the right titles, confirm it fits the 1 V, then add it as above with `printable` on the `xperia-1-v` device.
 
 ### Configure shipping
 `src/config/shipping.ts`: enable a zone, list its countries, set each rate’s `amount` (flat) or `bands` (weight-based, needs measured `packedWeightGrams`), `estimate: confirmed("…")`, `confirmed: true`.

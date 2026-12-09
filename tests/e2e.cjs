@@ -225,22 +225,29 @@ async function checkout(page, country = "MU") {
       await anon.close();
     });
 
-    await step("printable PDFs: hidden until supplied, then downloadable", async () => {
-      const file = path.join(__dirname, "..", "public", "printables", "xperia-1-iv.pdf");
-      const existed = fs.existsSync(file);
-      if (!existed) fs.writeFileSync(file, "%PDF-1.4\n% test fixture created by tests/e2e.cjs, deleted after the test\n%%EOF\n");
-      try {
-        await page.goto(`${BASE}/printables`);
-        const link = page.locator("#xperia-1-iv a:has-text('Download PDF')");
+    await step("printable PDFs download, with design previews", async () => {
+      await page.goto(`${BASE}/printables`);
+      for (const id of ["xperia-1-iv", "xperia-1-vi", "xperia-1-viii"]) {
+        const link = page.locator(`#${id} a:has-text('Download PDF')`);
         await link.waitFor();
-        const href = await link.getAttribute("href");
-        const r = await page.request.get(`${BASE}${href}`);
-        assert.equal(r.status(), 200);
+        const r = await page.request.fetch(`${BASE}${await link.getAttribute("href")}`, { method: "HEAD" });
+        assert.equal(r.status(), 200, id);
         assert.match(r.headers()["content-type"], /pdf/);
-        await page.locator("#xperia-1-viii").getByText("PDF not uploaded yet").waitFor();
-      } finally {
-        if (!existed) fs.unlinkSync(file);
+        const imgs = page.locator(`#${id} .printable-designs img`);
+        assert.ok((await imgs.count()) >= 2, `${id} previews`);
+        const ok = await imgs.evaluateAll((els) => els.every((e) => e.complete && e.naturalWidth > 0) || "loading");
+        if (ok !== true) await imgs.last().scrollIntoViewIfNeeded();
       }
+      assert.equal(await page.locator("#xperia-1-v").count(), 0, "1 V printable is held back");
+      const broken = await page.evaluate(async () => {
+        const bad = [];
+        for (const img of document.querySelectorAll(".printable-designs img")) {
+          const r = await fetch(img.getAttribute("src"));
+          if (!r.ok) bad.push(img.getAttribute("src"));
+        }
+        return bad;
+      });
+      assert.deepEqual(broken, []);
     });
 
     await step("keyboard: skip link first, focus visible", async () => {
