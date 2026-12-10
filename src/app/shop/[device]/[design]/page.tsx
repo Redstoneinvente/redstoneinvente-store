@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { devices } from "@/config/catalog";
+import { devices, PHONE_COLORS } from "@/config/catalog";
 import renderData from "@/config/render-data.json";
 import { shippingZones } from "@/config/shipping";
 import { installGuide, store } from "@/config/store";
@@ -11,6 +11,7 @@ import { DeviceArt } from "@/components/device-art";
 import { FactList, FactText } from "@/components/fact";
 import { InterestForm } from "@/components/interest-form";
 import { LightsSwitch } from "@/components/lights-switch";
+import { PhoneColorPicker } from "@/components/phone-color-picker";
 import { PhoneRender } from "@/components/phone-render";
 import { ProductCard } from "@/components/product-card";
 import { factsFor, getDesign, getDevice, variantsFor } from "@/lib/catalog";
@@ -165,6 +166,8 @@ export default async function ProductPage(props: P) {
                 <LightsSwitch hint="The render now shows the glow" target=".pdp [data-glow-set]" />
               </fieldset>
             )}
+
+            {views.some((v) => v.render) && <PhoneColorPicker device={device.id} colors={PHONE_COLORS[device.id]} />}
 
             <fieldset className="choices">
               <legend>Phone model</legend>

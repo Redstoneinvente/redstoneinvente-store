@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import type { DeviceId } from "@/config/catalog";
+import { PHONE_COLORS, type DeviceId } from "@/config/catalog";
 import renderData from "@/config/render-data.json";
 import { withBase } from "@/lib/base";
 import { GEOMETRY } from "./device-art";
@@ -17,6 +17,9 @@ export type PhoneRenderProps = {
   /** Lights-off layer for glow finishes; shown when an ancestor has data-lights="off". */
   night?: string | null;
   tone?: string;
+  /** The phone's own colour (frame, back, camera surround). Defaults to the model's first colour;
+   *  a --dev custom property on an ancestor (the colour picker) overrides it. */
+  color?: string;
   /** Follows the pointer with a gentle tilt and moving highlight. */
   interactive?: boolean;
   /** Zoom into the camera module. */
@@ -27,12 +30,16 @@ export type PhoneRenderProps = {
 };
 
 /**
- * A rendered rear view: phone back and camera module from Redstoneinvente's
- * line drawings, with the skin layer cut from the actual artwork on top.
+ * A rendered rear view of the phone: frame, side thickness, back and camera
+ * module in the phone's colour, from Redstoneinvente's line drawings, with the
+ * skin layer cut from the actual artwork on top.
  * Lenses are drawn only where the artwork has a camera cutout that matches the
  * drawing (1 IV, 1 VI) or no artwork exists (1 V, 1 VII outline renders).
  */
-export function PhoneRender({ device, skin, night, tone = "#1c1c1e", interactive, crop, priority, label, className }: PhoneRenderProps) {
+const SLABS = 9;
+const DEV = "var(--dev, var(--dev-default))";
+
+export function PhoneRender({ device, skin, night, tone = "#1c1c1e", color, interactive, crop, priority, label, className }: PhoneRenderProps) {
   const info = DATA[device];
   const g = GEOMETRY[device];
   const ref = useRef<HTMLDivElement>(null);
@@ -90,6 +97,7 @@ export function PhoneRender({ device, skin, night, tone = "#1c1c1e", interactive
     ? `${(cam.x - 0.04) * W} ${(cam.y - 0.02) * H} ${cam.w * W + 0.5 * W} ${cam.h * H + 0.06 * H}`
     : `0 0 ${W} ${H}`;
   const [vx, vy, vw, vh] = view.split(" ").map(Number);
+  const FR = 9; // visible frame, in layer units
   const pct = (v: number, of: number, o: number) => `${(((v - o) / of) * 100).toFixed(3)}%`;
   // Layers placed in the same box as the SVG viewBox.
   const layer = { left: pct(0, vw, vx), top: pct(0, vh, vy), width: `${((W / vw) * 100).toFixed(3)}%`, height: `${((H / vh) * 100).toFixed(3)}%` };
@@ -98,12 +106,28 @@ export function PhoneRender({ device, skin, night, tone = "#1c1c1e", interactive
     <div
       ref={ref}
       className={`pr${crop ? " pr-crop" : ""}${className ? ` ${className}` : ""}`}
-      style={{ aspectRatio: `${vw} / ${vh}` }}
+      style={{ aspectRatio: `${vw} / ${vh}`, ["--dev-default" as string]: color ?? PHONE_COLORS[device][0].hex }}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
       <div className="pr-tilt">
+        {!crop &&
+          // Side thickness: stacked copies of the outline behind the back, in the frame colour.
+          Array.from({ length: SLABS }, (_, k) => (
+            <span
+              key={k}
+              className="pr-slab"
+              style={{
+                left: pct(body.x - FR, vw, vx),
+                top: pct(body.y - FR, vh, vy),
+                width: `${(((body.w + 2 * FR) / vw) * 100).toFixed(3)}%`,
+                height: `${(((body.h + 2 * FR) / vh) * 100).toFixed(3)}%`,
+                borderRadius: `${(((body.r + FR) / (body.w + 2 * FR)) * 100).toFixed(2)}% / ${(((body.r + FR) / (body.h + 2 * FR)) * 100).toFixed(2)}%`,
+                ["--k" as string]: k + 1,
+              }}
+            />
+          ))}
         <svg className="pr-base" viewBox={view} aria-hidden="true">
           <defs>
             <linearGradient id={`bk${id}`} x1="0" y1="0" x2="1" y2="1">
@@ -111,11 +135,17 @@ export function PhoneRender({ device, skin, night, tone = "#1c1c1e", interactive
               <stop offset=".55" stopColor="#141416" />
               <stop offset="1" stopColor="#0b0b0c" />
             </linearGradient>
+            {/* frame shading, laid over the phone colour */}
             <linearGradient id={`fr${id}`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#8d8d93" />
-              <stop offset=".3" stopColor="#3b3b40" />
-              <stop offset=".7" stopColor="#2a2a2e" />
-              <stop offset="1" stopColor="#6c6c72" />
+              <stop offset="0" stopColor="#fff" stopOpacity=".55" />
+              <stop offset=".28" stopColor="#fff" stopOpacity=".05" />
+              <stop offset=".62" stopColor="#000" stopOpacity=".35" />
+              <stop offset="1" stopColor="#fff" stopOpacity=".3" />
+            </linearGradient>
+            <linearGradient id={`bs${id}`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity=".16" />
+              <stop offset=".5" stopColor="#000" stopOpacity="0" />
+              <stop offset="1" stopColor="#000" stopOpacity=".28" />
             </linearGradient>
             <linearGradient id={`md${id}`} x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor="#2e2e33" />
@@ -128,10 +158,15 @@ export function PhoneRender({ device, skin, night, tone = "#1c1c1e", interactive
             </radialGradient>
           </defs>
           {/* frame + glass back */}
-          <rect x={body.x - 4} y={body.y - 4} width={body.w + 8} height={body.h + 8} rx={body.r + 4} fill={`url(#fr${id})`} />
-          <rect x={body.x} y={body.y} width={body.w} height={body.h} rx={body.r} fill={skin ? `url(#bk${id})` : tone} />
+          <rect x={body.x - FR} y={body.y - FR} width={body.w + 2 * FR} height={body.h + 2 * FR} rx={body.r + FR} style={{ fill: DEV }} />
+          <rect x={body.x - FR} y={body.y - FR} width={body.w + 2 * FR} height={body.h + 2 * FR} rx={body.r + FR} fill={`url(#fr${id})`} />
+          <rect x={body.x - FR * 0.25} y={body.y - FR * 0.25} width={body.w + FR * 0.5} height={body.h + FR * 0.5} rx={body.r + FR * 0.25} fill="none" stroke="#000" strokeOpacity=".35" strokeWidth="1.5" />
+          {/* the phone's back glass; shows around the skin and through the camera cutout */}
+          <rect x={body.x} y={body.y} width={body.w} height={body.h} rx={body.r} style={{ fill: skin ? DEV : tone }} />
+          <rect x={body.x} y={body.y} width={body.w} height={body.h} rx={body.r} fill={`url(#bs${id})`} />
           {cam && (
             <g>
+              {(() => { const p = at(m.x, m.y); const o = 7; return <rect x={p.x - o} y={p.y - o} width={m.w * s + 2 * o} height={m.h * s + 2 * o} rx={m.rx * s + o} style={{ fill: DEV }} stroke="#000" strokeOpacity=".3" strokeWidth="1.5" />; })()}
               <rect {...(() => { const p = at(m.x, m.y); return { x: p.x, y: p.y }; })()} width={m.w * s} height={m.h * s} rx={m.rx * s} fill={`url(#md${id})`} />
               <rect {...(() => { const p = at(m.x, m.y); return { x: p.x + 2, y: p.y + 2 }; })()} width={m.w * s - 4} height={m.h * s - 4} rx={m.rx * s - 2} fill="none" stroke="rgba(255,255,255,.14)" strokeWidth="2" />
               {g.lenses.map((l, i) => {

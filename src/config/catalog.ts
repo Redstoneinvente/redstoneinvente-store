@@ -53,6 +53,43 @@ export type Device = {
   interest: boolean;
 };
 
+/**
+ * The phone's own colours, as Sony names them (checked against Sony's product
+ * pages and launch coverage, Dec 2026). Used only to preview a skin on the
+ * customer's phone colour; it doesn't change what is ordered. The hex values
+ * are approximations for the renders, not official colour values.
+ */
+export type PhoneColor = { id: string; name: string; hex: string };
+export const PHONE_COLORS: Record<DeviceId, PhoneColor[]> = {
+  "xperia-1-iv": [
+    { id: "black", name: "Black", hex: "#1d1d1f" },
+    { id: "ice-white", name: "Ice White", hex: "#e8e7e2" },
+    { id: "purple", name: "Purple", hex: "#6b637e" },
+  ],
+  "xperia-1-v": [
+    { id: "black", name: "Black", hex: "#1c1c1e" },
+    { id: "platinum-silver", name: "Platinum Silver", hex: "#c5c7c8" },
+    { id: "khaki-green", name: "Khaki Green", hex: "#5e6553" },
+  ],
+  "xperia-1-vi": [
+    { id: "black", name: "Black", hex: "#1c1c1e" },
+    { id: "platinum-silver", name: "Platinum Silver", hex: "#c5c7c8" },
+    { id: "khaki-green", name: "Khaki Green", hex: "#5e6553" },
+    { id: "scarlet", name: "Scarlet", hex: "#8c1f25" },
+  ],
+  "xperia-1-vii": [
+    { id: "slate-black", name: "Slate Black", hex: "#26282b" },
+    { id: "orchid-purple", name: "Orchid Purple", hex: "#8a7b97" },
+    { id: "moss-green", name: "Moss Green", hex: "#4f5946" },
+  ],
+  "xperia-1-viii": [
+    { id: "graphite-black", name: "Graphite Black", hex: "#29292b" },
+    { id: "iolite-silver", name: "Iolite Silver", hex: "#b6bac4" },
+    { id: "garnet-red", name: "Garnet Red", hex: "#6c1f28" },
+    { id: "native-gold", name: "Native Gold", hex: "#b59f78" },
+  ],
+};
+
 export type DesignId = "prototype" | "shutter";
 
 export type Design = {

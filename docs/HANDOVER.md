@@ -142,3 +142,4 @@ See `.env.example`. Required in production: `SITE_URL` (https), `DATABASE_PATH`,
   - Xperia 1 VI Red has no artwork. It shows as "Coming soon".
   - Xperia 1 VIII camera: the PDF artwork shows a square camera block, while the reference geometry suggests a tall pill. The renders follow the artwork and draw no lenses. Check this against a real phone.
   - `public/products/xperia-1-vi/*` (the old flat images) is now unused and can be removed.
+- **Phone colours in renders:** `PHONE_COLORS` in `src/config/catalog.ts` lists each model's official colours (names from Sony; the hex values are approximations). Renders draw the frame, side thickness, back glass and camera surround in the phone's colour. The product page has a "Your phone" picker, saved per model in the browser. It is a preview only; orders don't record it. Real product photos are not used: free-licence back photos of these phones don't exist, and Sony's images need permission.

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { devices, IN_STOCK_MODELS, variants, type DeviceId } from "@/config/catalog";
+import { devices, IN_STOCK_MODELS, PHONE_COLORS, variants, type DeviceId } from "@/config/catalog";
 import { store, story } from "@/config/store";
 import { DeviceArt } from "@/components/device-art";
 import { LightsSwitch } from "@/components/lights-switch";
@@ -20,11 +20,13 @@ export default function Home() {
   const stockedNames = IN_STOCK_MODELS.map((id) => devices.find((d) => d.id === id)!.short);
   const listNames = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}` : n[0]);
 
-  const hero: [DeviceId, string, string][] = [
-    ["xperia-1-iv", "prototype", "red"],
-    ["xperia-1-vi", "prototype", "dark"],
-    ["xperia-1-viii", "prototype", "light"],
+  // [model, design, skin colourway, the phone's own colour]
+  const hero: [DeviceId, string, string, string][] = [
+    ["xperia-1-iv", "prototype", "red", "purple"],
+    ["xperia-1-vi", "prototype", "dark", "khaki-green"],
+    ["xperia-1-viii", "prototype", "light", "native-gold"],
   ];
+  const phoneHex = (d: DeviceId, id: string) => PHONE_COLORS[d].find((c) => c.id === id)?.hex;
 
   return (
     <>
@@ -41,11 +43,11 @@ export default function Home() {
 
           <div className="hero-stage">
             <div className="hero-phones lit">
-              {hero.map(([d, design, c], i) => {
+              {hero.map(([d, design, c, pc], i) => {
                 const r = skinOf(d, design, c);
                 return (
                   <div key={d} className="hero-phone">
-                    <PhoneRender device={d} skin={r?.skin} interactive priority={i === 1} label={`${devices.find((x) => x.id === d)!.short}, Prototype ${c}, render`} />
+                    <PhoneRender device={d} skin={r?.skin} color={phoneHex(d, pc)} interactive priority={i === 1} label={`${devices.find((x) => x.id === d)!.short} in ${PHONE_COLORS[d].find((x) => x.id === pc)?.name}, Prototype ${c} skin, render`} />
                   </div>
                 );
               })}
@@ -140,7 +142,7 @@ export default function Home() {
             <div className="hero-phones">
               {(["light", "dark"] as const).map((c, i) => (
                 <div key={c} className="hero-phone" style={i === 0 ? { left: "50%", translate: "-92% 0", rotate: "-6deg", height: "86%" } : { left: "50%", translate: "-8% 0", rotate: "5deg", height: "86%" }}>
-                  <PhoneRender device="xperia-1-vi" skin={skinOf("xperia-1-vi", "prototype", c)?.skin} interactive label={`Xperia 1 VI, Prototype ${c}, render`} />
+                  <PhoneRender device="xperia-1-vi" skin={skinOf("xperia-1-vi", "prototype", c)?.skin} color={phoneHex("xperia-1-vi", c === "light" ? "platinum-silver" : "scarlet")} interactive label={`Xperia 1 VI, Prototype ${c}, render`} />
                 </div>
               ))}
             </div>
