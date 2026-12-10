@@ -11,14 +11,13 @@ const STATUS = {
 } as const;
 
 export function ProductCard({ g, priority }: { g: ProductGroup; priority?: boolean }) {
-  const glow = g.design.id === "prototype-glow";
   const shown = g.variants.filter((v) => v.render).slice(0, 2);
   const st = STATUS[g.status];
   return (
-    <Link href={g.href} className="card" data-device={g.device.id} aria-label={`${g.design.name} skin for ${g.device.name}, ${st.label}${g.fromPrice != null ? `, ${formatMoney(g.fromPrice)}` : ""}`}>
-      <div className={`card-stage${glow ? " card-glow" : ""}`}>
+    <Link href={g.href} className="card" data-device={g.device.id} aria-label={`${g.title} skin for ${g.device.name}, ${st.label}${g.fromPrice != null ? `, ${formatMoney(g.fromPrice)}` : ""}`}>
+      <div className={`card-stage${g.glow ? " card-glow" : ""}`}>
         <div className="card-badges">
-          {g.design.edition ? <span className="tag tag-edition">{g.design.edition}</span> : <span />}
+          {g.edition ? <span className="tag tag-edition">{g.edition}</span> : <span />}
           <span className={`tag ${st.cls}`}>{st.label}</span>
         </div>
         <div className="card-phones lit">
@@ -37,7 +36,7 @@ export function ProductCard({ g, priority }: { g: ProductGroup; priority?: boole
       </div>
       <div className="card-body">
         <span className="card-model">{g.device.short}</span>
-        <span className="card-title">{g.design.name}</span>
+        <span className="card-title">{g.title}</span>
         <div className="card-foot">
           <span className="card-price">
             {g.fromPrice != null ? (

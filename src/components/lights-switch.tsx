@@ -4,16 +4,17 @@ import { useRef, useState } from "react";
 
 /**
  * "Lights off" switch for Glow: sets data-lights on the nearest [data-lights]
- * ancestor, which dims the stage and shows each render's glow layer.
+ * ancestor (or, with target, on every element matching that selector), which
+ * dims the stage and shows each render's glow layer.
  */
-export function LightsSwitch({ hint = "See it glow" }: { hint?: string }) {
+export function LightsSwitch({ hint = "See it glow", target }: { hint?: string; target?: string }) {
   const [off, setOff] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   const flip = () => {
     const next = !off;
     setOff(next);
-    const scope = ref.current?.closest<HTMLElement>("[data-lights]");
-    if (scope) scope.dataset.lights = next ? "off" : "on";
+    const scopes = target ? Array.from(document.querySelectorAll<HTMLElement>(target)) : [ref.current?.closest<HTMLElement>("[data-lights]")];
+    scopes.forEach((el) => el && (el.dataset.lights = next ? "off" : "on"));
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) navigator.vibrate?.(12);
   };
   return (

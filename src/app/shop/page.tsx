@@ -23,7 +23,7 @@ export default function Shop() {
         <p className="small muted" data-filter-count aria-live="polite">{groups.length} skins</p>
       </div>
       <div className="cards" style={{ marginTop: 16 }}>
-        {groups.map((g, i) => <ProductCard key={`${g.device.id}/${g.design.id}`} g={g} priority={i < 2} />)}
+        {groups.map((g, i) => <ProductCard key={g.key} g={g} priority={i < 2} />)}
       </div>
     </div>
   );

@@ -503,3 +503,13 @@ table.t .num { text-align: right; font-variant-numeric: tabular-nums; white-spac
   .card .tag-edition { display: none; }
   .card h3, .card .card-title { font-size: 16px; }
 }
+
+/* Glow in the dark finish tile on the product page */
+.glow-pick { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 12px 16px 12px 12px; border-radius: 18px; border: 1px solid var(--rule-2); background: linear-gradient(120deg, rgba(141, 255, 181, 0.06), rgba(141, 255, 181, 0) 60%), var(--surface); color: var(--ink); text-decoration: none; transition: border-color 0.2s, box-shadow 0.3s, transform 0.3s var(--spring); }
+.glow-pick:hover { text-decoration: none; border-color: rgba(141, 255, 181, 0.45); transform: translateY(-1px); }
+.glow-pick[aria-current="true"] { border-color: var(--glow); box-shadow: 0 0 0 1px var(--glow), 0 0 28px -6px rgba(141, 255, 181, 0.55); }
+.glow-pick-sw { flex: none; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f2fff6 0 18%, #8dffb5 45%, #1f6b3f 100%); box-shadow: 0 0 14px rgba(141, 255, 181, 0.55); }
+.glow-pick-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.glow-pick-name { font-weight: 650; }
+.glow-pick-meta { font-size: 13px; color: var(--ink-3); }
+.glow-pick-price { font-weight: 650; font-variant-numeric: tabular-nums; }

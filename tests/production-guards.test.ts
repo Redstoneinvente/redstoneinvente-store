@@ -33,8 +33,9 @@ describe("production guards", () => {
       expect(s.price).toBe(v.price?.confirmed ? v.price.value : null);
       if (s.sellable) expect(IN_STOCK_MODELS).toContain(v.device);
     }
-    // Prototype has no confirmed price yet; 1 V and 1 VII are not stocked.
-    expect(variants.filter((v) => v.design === "prototype").some((v) => sellability(v).sellable)).toBe(false);
+    // Prototype (non-glow) has no confirmed price yet. 1 V and 1 VII Glow are switched on
+    // but have no artwork or images yet, so production still refuses them.
+    expect(variants.filter((v) => v.design === "prototype" && v.colorway !== "glow").some((v) => sellability(v).sellable)).toBe(false);
     expect(sellability(variants.find((v) => v.sku === "RI-X1V-PRT-GLW")!).sellable).toBe(false);
     expect(sellability(variants.find((v) => v.sku === "RI-X1VI-PRT-GLW")!)).toMatchObject({ sellable: true, price: 1499 });
     const ready = {

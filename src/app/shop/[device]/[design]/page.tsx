@@ -42,7 +42,7 @@ export async function generateMetadata(props: P): Promise<Metadata> {
   const r = await resolve(props);
   if (!r) return {};
   const { device, design, selected } = r;
-  const title = `${design.name} skin for ${device.name}${selected.colorway !== "glow" ? ` — ${selected.colorwayName}` : ""}`;
+  const title = selected.colorway === "glow" ? `${design.name} Glow skin for ${device.name} — Glow in the dark` : `${design.name} skin for ${device.name} — ${selected.colorwayName}`;
   const description = `${design.summary} Cut for the ${device.name} only.${selected.sellable && selected.price != null && !selected.testPrice ? ` ${formatMoney(selected.price)}.` : ""}`;
   return {
     title,
@@ -62,9 +62,10 @@ export default async function ProductPage(props: P) {
   const coverage = visible(facts.coverage);
   const zones = shippingZones.filter((z) => z.enabled || !isProduction());
   const path = `/shop/${device.id}/${design.id}`;
-  const glow = design.id === "prototype-glow";
+  const isGlow = (v: VariantView) => v.colorway === "glow";
+  const glowView = views.find(isGlow);
   const hasCamera = !!(renderData as Record<string, { camera: unknown }>)[device.id]?.camera;
-  const more = productGroups().filter((g) => !(g.device.id === device.id && g.design.id === design.id) && (g.device.id === device.id || g.design.id === design.id)).slice(0, 4);
+  const more = productGroups().filter((g) => g.device.id !== device.id && g.design.id === design.id && g.status === "in-stock").slice(0, 4);
 
   const bits = (v: VariantView) => {
     const priceText = v.price != null ? formatMoney(v.price) : "Price to be announced";
@@ -75,7 +76,8 @@ export default async function ProductPage(props: P) {
         : v.available <= 5
           ? { text: `In stock — ${v.available} left`, cls: "tag-ok" }
           : { text: "In stock", cls: "tag-ok" };
-    const name = `${device.short}, ${design.name}${v.colorway !== "glow" ? ` ${v.colorwayName}` : ""}`;
+    const glow = isGlow(v);
+    const name = `${device.short}, ${design.name} ${v.colorwayName}`;
     const slides: { key: string; node: React.ReactNode; caption: string; kind: string; crop?: boolean }[] = [];
     if (v.render) {
       slides.push({ key: "r", node: <div className="render-hold lit"><PhoneRender device={device.id} skin={v.render.skin} night={v.render.night} interactive priority={v.sku === selected.sku} label={`${name}, render`} /></div>, caption: glow ? "Full rear · flip the lights" : `Full rear · ${v.colorwayName}`, kind: "Render" });
@@ -88,13 +90,13 @@ export default async function ProductPage(props: P) {
       slides.push({ key: "rear", node: <DeviceArt device={device.art} mode="render" tone={v.tone} className="phone" title={`${device.name} with ${v.colorwayName} skin, illustration`} />, caption: `Full rear · ${v.colorwayName}`, kind: "Illustration" });
       slides.push({ key: "cam", node: <DeviceArt device={device.art} mode="render" tone={v.tone} crop="camera" title={`${device.name} camera module area, illustration`} />, caption: "Camera module area", kind: "Illustration" });
     }
-    return { priceText, availability, slides, label: `${design.name} — ${v.colorwayName}, for ${device.short}` };
+    return { priceText, availability, slides, glow, label: `${design.name} — ${v.colorwayName}, for ${device.short}` };
   };
   const all = views.map((v) => ({ v, ...bits(v) }));
   const hide = (v: VariantView) => v.sku !== selected.sku;
 
   return (
-    <div className="pdp-root" data-lights={glow ? "on" : undefined}>
+    <div className="pdp-root">
       <div className="wrap">
         <nav aria-label="Breadcrumb" className="crumbs">
           <Link href="/shop">Shop</Link><span aria-hidden="true">/</span>
@@ -104,14 +106,15 @@ export default async function ProductPage(props: P) {
         <div className="pdp">
           <section className="pdp-head stack" aria-labelledby="pdp-title">
             <div className="stack-s">
-              <span className={`eyebrow${glow ? " glow" : ""}`}>{design.edition ?? "Vinyl skin"} · {device.short}</span>
+              <span className="eyebrow">Vinyl skin · {device.short}</span>
               <h1 id="pdp-title">
                 {design.name} skin for {device.short}
               </h1>
               <p className="muted">{design.summary}</p>
             </div>
-            {all.map(({ v, priceText, availability }) => (
+            {all.map(({ v, priceText, availability, glow }) => (
               <div key={v.sku} data-v={v.sku} hidden={hide(v)} style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                {glow && <span className="tag tag-glow">Special edition</span>}
                 <span className="price">{v.price != null && (v.sellable || !v.testPrice) ? priceText : availability.text}</span>
                 {v.testPrice && v.sellable && <span className="small muted">test price</span>}
                 {(v.sellable || v.price != null) && <span className={`tag ${availability.cls}`}>{availability.text}</span>}
@@ -124,8 +127,8 @@ export default async function ProductPage(props: P) {
           </section>
 
           <section aria-label="Images" className="gallery" data-tilt-zone>
-            {all.map(({ v, slides }) => (
-              <div key={v.sku} data-v={v.sku} hidden={hide(v)} className="gallery-set">
+            {all.map(({ v, slides, glow }) => (
+              <div key={v.sku} data-v={v.sku} hidden={hide(v)} className="gallery-set" data-lights={glow ? "on" : undefined} data-glow-set={glow ? "" : undefined}>
                 <div className="gallery-scroll" tabIndex={0} role="group" aria-label={`${v.colorwayName}: ${slides.length} images, scroll sideways for more`}>
                   {slides.map((g) => (
                     <figure key={g.key} className={`gallery-main${glow ? " stage-glow" : ""}${g.crop ? " crop-slide" : ""}`} style={{ margin: 0 }}>
@@ -149,18 +152,19 @@ export default async function ProductPage(props: P) {
           </section>
 
           <section className="pdp-buy stack-l" aria-label="Choose and buy">
-            {glow && selected.render ? (
-              <fieldset className="choices colorways">
-                <legend>Preview</legend>
-                <LightsSwitch hint="The render now shows the glow" />
-              </fieldset>
-            ) : !glow && views.length > 1 ? (
+            {views.length > 1 && (
               <ColorwayPicker
                 path={path}
                 initial={selected.sku}
-                options={views.map((v) => ({ sku: v.sku, colorway: v.colorway, name: v.colorwayName, tone: v.tone, note: v.sellable && v.available === 0 ? "sold out" : !v.sellable ? "soon" : undefined }))}
+                options={views.map((v) => ({ sku: v.sku, colorway: v.colorway, name: v.colorwayName, tone: v.tone, price: v.price != null ? formatMoney(v.price) : undefined, note: v.sellable && v.available === 0 ? "sold out" : !v.sellable ? "soon" : undefined }))}
               />
-            ) : null}
+            )}
+            {glowView?.render && (
+              <fieldset className="choices colorways" data-v={glowView.sku} hidden={hide(glowView)}>
+                <legend>Glow preview</legend>
+                <LightsSwitch hint="The render now shows the glow" target=".pdp [data-glow-set]" />
+              </fieldset>
+            )}
 
             <fieldset className="choices">
               <legend>Phone model</legend>
@@ -259,7 +263,7 @@ export default async function ProductPage(props: P) {
               <Link className="link-arrow" href="/shop">All skins</Link>
             </div>
             <div className="cards">
-              {more.map((g) => <ProductCard key={`${g.device.id}/${g.design.id}`} g={g} />)}
+              {more.map((g) => <ProductCard key={g.key} g={g} />)}
             </div>
           </div>
         </section>

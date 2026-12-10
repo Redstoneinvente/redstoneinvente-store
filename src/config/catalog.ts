@@ -53,7 +53,7 @@ export type Device = {
   interest: boolean;
 };
 
-export type DesignId = "prototype" | "prototype-glow" | "shutter";
+export type DesignId = "prototype" | "shutter";
 
 export type Design = {
   id: DesignId;
@@ -221,15 +221,6 @@ export const designs: Design[] = [
     stage: "candidate",
   },
   {
-    id: "prototype-glow",
-    name: "Prototype Glow",
-    summary: "The Prototype skin, with LED strips that glow in the dark.",
-    description:
-      "A special edition of Prototype. By day it is the Prototype light artwork; after time in the light, its white LED strips glow in the dark. Same rear outline and camera cutout as Prototype for each model.",
-    stage: "candidate",
-    edition: "Special edition",
-  },
-  {
     id: "shutter",
     name: "Shutter",
     summary: "Flat charcoal with restrained printed yellow accents around the camera system.",
@@ -258,10 +249,7 @@ const backSkinFacts = (d: DeviceId, kind: string): ProductFacts => ({
 const ALL: DeviceId[] = ["xperia-1-iv", "xperia-1-v", "xperia-1-vi", "xperia-1-vii", "xperia-1-viii"];
 
 export const productFacts: Partial<Record<`${DeviceId}/${DesignId}`, ProductFacts>> = {
-  "xperia-1-iv/prototype": backSkinFacts("xperia-1-iv", "precision-cut vinyl"),
-  "xperia-1-vi/prototype": backSkinFacts("xperia-1-vi", "precision-cut vinyl"),
-  "xperia-1-viii/prototype": backSkinFacts("xperia-1-viii", "precision-cut vinyl"),
-  ...Object.fromEntries(ALL.map((d) => [`${d}/prototype-glow`, backSkinFacts(d, "Prototype Glow vinyl")])),
+  ...Object.fromEntries(ALL.map((d) => [`${d}/prototype`, backSkinFacts(d, "Prototype vinyl")])),
   "xperia-1-vi/shutter": { coverage: null, contents: null, material: null, caseCompatibility: null },
 };
 
@@ -303,20 +291,26 @@ function prototype(d: DeviceId, colorway: "light" | "dark" | "red", tone: string
   };
 }
 
-/** Prototype Glow: needs the model's Prototype artwork (1 V and 1 VII have none yet, so no render). */
+/**
+ * Glow in the dark: the special-edition finish of Prototype, sold for every
+ * model (owner, Dec 2026). The white LED strips glow. 1 V and 1 VII have no
+ * Prototype artwork in the PDFs yet, so they show an outline instead of a render.
+ */
 function glow(d: DeviceId): Variant {
   const art = ARTWORK_MODELS.includes(d);
   const skin = `/renders/${d}/glow-day.webp`;
   return {
     sku: `RI-${code[d]}-PRT-GLW`,
     device: d,
-    design: "prototype-glow",
+    design: "prototype",
     colorway: "glow",
     colorwayName: "Glow in the dark",
     tone: "#E2E9D3",
-    ...live(d),
+    purchase: "available",
+    fitVerified: true,
+    productionApproved: true,
     price: confirmed(1499),
-    images: art ? [{ src: skin, alt: `Prototype Glow skin for the ${short(d)}, render`, kind: "render", caption: "Render · daylight", width: 600, height: 1400 }] : [],
+    images: art ? [{ src: skin, alt: `Prototype Glow in the dark skin for the ${short(d)}, render`, kind: "render", caption: "Render · daylight", width: 600, height: 1400 }] : [],
     packedWeightGrams: null,
     render: art ? { skin, night: `/renders/${d}/glow-night.webp` } : null,
   };

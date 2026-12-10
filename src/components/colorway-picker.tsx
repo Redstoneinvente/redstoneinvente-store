@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type ColorwayOption = { sku: string; colorway: string; name: string; tone: string; note?: string };
+export type ColorwayOption = { sku: string; colorway: string; name: string; tone: string; note?: string; price?: string };
 
 /**
  * Colourway selection. Every colourway's price, gallery and buy box is already
@@ -17,7 +17,8 @@ export function ColorwayPicker({ options, initial, path }: { options: ColorwayOp
   const root = useRef<HTMLFieldSetElement>(null);
   const light = options.find((o) => o.colorway === "light");
   const dark = options.find((o) => o.colorway === "dark");
-  const others = options.filter((o) => o !== light && o !== dark);
+  const glow = options.find((o) => o.colorway === "glow");
+  const others = options.filter((o) => o !== light && o !== dark && o !== glow);
   const current = options.find((o) => o.sku === sku) ?? options[0];
 
   const apply = useCallback(
@@ -84,6 +85,16 @@ export function ColorwayPicker({ options, initial, path }: { options: ColorwayOp
             Dark{dark.note && <span className="oos">{dark.note}</span>}
           </a>
         </div>
+      )}
+      {glow && (
+        <a href={`${path}?colorway=glow`} onClick={pick(glow)} className="glow-pick" aria-current={glow.sku === sku ? "true" : undefined}>
+          <span className="glow-pick-sw" aria-hidden="true" />
+          <span className="glow-pick-text">
+            <span className="glow-pick-name">{glow.name}{glow.note && <span className="oos">{glow.note}</span>}</span>
+            <span className="glow-pick-meta">Special edition · LED strips glow in the dark</span>
+          </span>
+          {glow.price && <span className="glow-pick-price">{glow.price}</span>}
+        </a>
       )}
       {others.length > 0 && (
         <div className="colorway-others">

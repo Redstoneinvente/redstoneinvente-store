@@ -25,9 +25,9 @@ export default async function DevicePage({ params }: PageProps<"/shop/[device]">
   if (!d) notFound();
   const v = deviceView(d);
   const groups = productGroups().filter((g) => g.device.id === d.id);
-  const stocked = IN_STOCK_MODELS.includes(d.id);
+  const stocked = groups.some((g) => g.status === "in-stock");
   const lead = groups.flatMap((g) => g.variants).filter((x) => x.render);
-  const hero = [lead.find((x) => x.design !== "prototype-glow"), lead.find((x) => x.design === "prototype-glow")].filter(Boolean) as typeof lead;
+  const hero = [lead.find((x) => x.colorway !== "glow"), lead.find((x) => x.colorway === "glow")].filter(Boolean) as typeof lead;
 
   return (
     <div data-tilt-zone>
@@ -73,7 +73,7 @@ export default async function DevicePage({ params }: PageProps<"/shop/[device]">
           <section id="skins" className="band-tight" aria-labelledby="skins-title">
             <h2 id="skins-title" style={{ fontSize: "clamp(28px,3vw,40px)", marginBottom: 24 }}>Skins for the {d.short}.</h2>
             <div className="cards">
-              {groups.map((g) => <ProductCard key={g.design.id} g={g} />)}
+              {groups.map((g) => <ProductCard key={g.key} g={g} />)}
             </div>
           </section>
         )}

@@ -17,7 +17,7 @@ export function Footer() {
           <div>
             <h2>Shop</h2>
             <ul>
-              <li><Link href="/shop/xperia-1-vi/prototype-glow">Prototype Glow</Link></li>
+              <li><Link href="/shop/xperia-1-vi/prototype?colorway=glow">Prototype Glow</Link></li>
               <li><Link href="/shop">All Xperia models</Link></li>
               <li><Link href="/printables">Free printables</Link></li>
             </ul>

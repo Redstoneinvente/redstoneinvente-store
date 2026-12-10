@@ -16,10 +16,9 @@ export default function Home() {
   const views = allDeviceViews();
   const groups = productGroups();
   const live = groups.filter((g) => g.status === "in-stock");
-  const glowPrice = variants.find((v) => v.design === "prototype-glow")?.price?.value ?? null;
+  const glowPrice = variants.find((v) => v.colorway === "glow")?.price?.value ?? null;
   const stockedNames = IN_STOCK_MODELS.map((id) => devices.find((d) => d.id === id)!.short);
   const listNames = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}` : n[0]);
-  const glowLater = devices.filter((d) => !IN_STOCK_MODELS.includes(d.id)).map((d) => d.short);
 
   const hero: [DeviceId, string, string][] = [
     ["xperia-1-iv", "prototype", "red"],
@@ -35,8 +34,8 @@ export default function Home() {
             <span className="eyebrow">Vinyl skins for Sony Xperia</span>
             <h1 id="hero-title">Precision-cut vinyl skins for Sony&nbsp;Xperia.</h1>
             <p className="lede">
-              Each one cut for a single model, around its own camera module. Prototype and Prototype Glow, in stock for the{" "}
-              {listNames(stockedNames)}.
+              Each one cut for a single model, around its own camera module. Prototype for the{" "}
+              {listNames(stockedNames)}; Prototype Glow for every Xperia 1 from the IV on.
             </p>
           </div>
 
@@ -114,16 +113,16 @@ export default function Home() {
             <LightsSwitch />
             <div className="hero-actions">
               {glowPrice != null && <span className="price-xl">{formatMoney(glowPrice)}</span>}
-              <Link className="btn" href="/shop/xperia-1-vi/prototype-glow">Shop Prototype Glow</Link>
+              <Link className="btn" href="/shop/xperia-1-vi/prototype?colorway=glow">Shop Prototype Glow</Link>
             </div>
             <p className="small muted">
-              In stock for the {listNames(stockedNames)}.{glowLater.length > 0 && ` ${listNames(glowLater)}: coming soon.`} Shown in renders.
+              Available for every Xperia 1 from the IV to the VIII. Shown in renders.
             </p>
           </div>
           <div className="glow-stage">
             <div className="hero-phones lit">
               {(["xperia-1-iv", "xperia-1-vi", "xperia-1-viii"] as DeviceId[]).map((d) => {
-                const r = skinOf(d, "prototype-glow", "glow");
+                const r = skinOf(d, "prototype", "glow");
                 return (
                   <div key={d} className="hero-phone">
                     <PhoneRender device={d} skin={r?.skin} night={r?.night} interactive label={`${devices.find((x) => x.id === d)!.short}, Prototype Glow skin, render`} />
@@ -173,7 +172,7 @@ export default function Home() {
             <Link className="link-arrow" href="/shop">All skins</Link>
           </div>
           <div className="cards" data-reveal>
-            {live.map((g) => <ProductCard key={`${g.device.id}/${g.design.id}`} g={g} />)}
+            {live.map((g) => <ProductCard key={g.key} g={g} />)}
           </div>
         </div>
       </section>

@@ -118,31 +118,43 @@ export function designViews(deviceId: string) {
 export type GroupStatus = "in-stock" | "sold-out" | "coming-soon" | "in-development";
 
 /** One card per model × design, for the shop grid and home. In-stock first. */
+/**
+ * Cards for the shop: one per model and design, with the Glow in the dark
+ * finish as its own special-edition card. Both open the same product page.
+ */
 export function productGroups() {
   const views = allVariantViews();
   const groups = devices.flatMap((d) =>
-    designsForDevice(d.id).map((design) => {
-      const vs = views.filter((v) => v.device === d.id && v.design === design.id);
-      const sellable = vs.filter((v) => v.sellable);
-      const inStock = sellable.some((v) => v.available > 0);
-      const prices = vs.map((v) => v.price).filter((p): p is number => p != null);
-      const status: GroupStatus = inStock
-        ? "in-stock"
-        : sellable.length
-          ? "sold-out"
-          : design.stage === "concept"
-            ? "in-development"
-            : "coming-soon";
-      const lead = vs.find((v) => v.sellable && v.available > 0) ?? vs.find((v) => v.render) ?? vs[0];
-      return {
-        device: d,
-        design,
-        variants: [lead, ...vs.filter((v) => v !== lead)],
-        status,
-        fromPrice: prices.length ? Math.min(...prices) : null,
-        testPrice: vs.some((v) => v.testPrice && v.price != null),
-        href: `/shop/${d.id}/${design.id}?colorway=${lead.colorway}`,
-      };
+    designsForDevice(d.id).flatMap((design) => {
+      const all = views.filter((v) => v.device === d.id && v.design === design.id);
+      return [false, true].flatMap((glow) => {
+        const vs = all.filter((v) => (v.colorway === "glow") === glow);
+        if (!vs.length) return [];
+        const sellable = vs.filter((v) => v.sellable);
+        const inStock = sellable.some((v) => v.available > 0);
+        const prices = vs.map((v) => v.price).filter((p): p is number => p != null);
+        const status: GroupStatus = inStock
+          ? "in-stock"
+          : sellable.length
+            ? "sold-out"
+            : design.stage === "concept"
+              ? "in-development"
+              : "coming-soon";
+        const lead = vs.find((v) => v.sellable && v.available > 0) ?? vs.find((v) => v.render) ?? vs[0];
+        return [{
+          key: `${d.id}/${design.id}${glow ? "/glow" : ""}`,
+          device: d,
+          design,
+          title: glow ? `${design.name} Glow` : design.name,
+          edition: glow ? "Special edition" : design.edition,
+          glow,
+          variants: [lead, ...vs.filter((v) => v !== lead)],
+          status,
+          fromPrice: prices.length ? Math.min(...prices) : null,
+          testPrice: vs.some((v) => v.testPrice && v.price != null),
+          href: `/shop/${d.id}/${design.id}?colorway=${lead.colorway}`,
+        }];
+      });
     }),
   );
   const rank: Record<GroupStatus, number> = { "in-stock": 0, "sold-out": 1, "coming-soon": 2, "in-development": 3 };

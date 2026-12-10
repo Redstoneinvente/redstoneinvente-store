@@ -101,14 +101,18 @@ async function checkout(page, country = "MU") {
       assert.equal(await page.locator(".pdp-buy button:has-text('Add to cart'):visible").count(), 0);
     });
 
-    await step("glow edition: lights switch and fixed price", async () => {
-      await page.goto(`${BASE}/shop/xperia-1-vi/prototype-glow`);
+    await step("glow option on the Prototype page: price, lights switch, every model", async () => {
+      await page.goto(`${BASE}/shop/xperia-1-vi/prototype?colorway=light`);
+      assert.equal(await page.getByRole("switch", { name: "Lights off" }).isVisible(), false);
+      await page.locator(".glow-pick").click();
+      await page.waitForURL(/colorway=glow/);
       await page.locator(".pdp-head").getByText("$14.99").first().waitFor();
-      const sw = page.getByRole("switch", { name: "Lights off" });
-      await sw.click();
-      await page.waitForFunction(() => document.querySelector("[data-lights]")?.getAttribute("data-lights") === "off");
-      await page.goto(`${BASE}/shop/xperia-1-v/prototype-glow`);
-      assert.equal(await page.locator(".pdp-buy button:has-text('Add to cart'):visible").count(), 0);
+      await page.getByText("Colourway: Glow in the dark").waitFor();
+      await page.getByRole("switch", { name: "Lights off" }).click();
+      await page.waitForFunction(() => document.querySelector("[data-glow-set]")?.getAttribute("data-lights") === "off");
+      // 1 V and 1 VII: Glow is the only finish, and it can be bought (test mode)
+      await page.goto(`${BASE}/shop/xperia-1-v/prototype`);
+      await page.locator(".pdp-buy button:has-text('Add to cart'):visible").first().waitFor();
     });
 
     await step("add to cart, change quantity, remove item", async () => {
@@ -154,7 +158,7 @@ async function checkout(page, country = "MU") {
 
     await step("stock was decremented by the paid order", async () => {
       await page.goto(`${BASE}/shop/xperia-1-vi/prototype?colorway=light`);
-      await page.locator(".pdp-head").getByText("In stock", { exact: true }).waitFor(); // 9 left (>5 shows plain)
+      await page.locator(".pdp-head [data-v]:not([hidden])").getByText("In stock", { exact: true }).waitFor(); // 9 left (>5 shows plain)
       const actx = await browser.newContext({ httpCredentials: ADMIN });
       const a = await actx.newPage();
       await a.goto(`${BASE}/admin/stock`);
@@ -215,11 +219,12 @@ async function checkout(page, country = "MU") {
       await setStock(browser, "RI-X1VI-PRT-LGT", 9);
     });
 
-    await step("register interest for an unavailable model", async () => {
-      await page.goto(`${BASE}/shop/xperia-1-v`);
-      await page.getByRole("heading", { name: "Want one for the Xperia 1 V?" }).waitFor();
-      await page.fill('input[type="email"]', "fan@example.com");
-      await page.click("button:has-text('Register interest')");
+    await step("register interest for a colourway that isn't on sale yet", async () => {
+      await page.goto(`${BASE}/shop/xperia-1-vi/prototype?colorway=red`);
+      const panel = page.locator(".pdp-buy [data-v]:not([hidden])", { hasText: "Get one email when it’s available" });
+      await panel.waitFor();
+      await panel.locator('input[type="email"]').fill("fan@example.com");
+      await panel.locator("button:has-text('Register interest')").click();
       await page.getByText("We’ll email you once").waitFor();
     });
 
@@ -237,7 +242,7 @@ async function checkout(page, country = "MU") {
       await a.getByText(`Your Redstoneinvente order ${ref} has shipped`).waitFor();
       await a.getByText("Sending is off").waitFor();
       await a.goto(`${BASE}/admin/interest`);
-      await a.locator("td", { hasText: "xperia-1-v" }).first().waitFor();
+      await a.locator("td", { hasText: "xperia-1-vi" }).first().waitFor();
       const csv = await a.request.get(`${BASE}/admin/interest/csv`);
       assert.match(await csv.text(), /fan@example.com/);
       await actx.close();
