@@ -62,7 +62,7 @@ export default async function ProductPage(props: P) {
   const coverage = visible(facts.coverage);
   const zones = shippingZones.filter((z) => z.enabled || !isProduction());
   const path = `/shop/${device.id}/${design.id}`;
-  const glow = design.id === "glow";
+  const glow = design.id === "prototype-glow";
   const hasCamera = !!(renderData as Record<string, { camera: unknown }>)[device.id]?.camera;
   const more = productGroups().filter((g) => !(g.device.id === device.id && g.design.id === design.id) && (g.device.id === device.id || g.design.id === design.id)).slice(0, 4);
 
@@ -140,7 +140,7 @@ export default async function ProductPage(props: P) {
                 <p className="small muted">
                   {v.render
                     ? glow
-                      ? "Renders of the Glow skin on the phone. Real glow depends on light exposure."
+                      ? "Renders of Prototype Glow on the phone. Real glow depends on light exposure."
                       : "Renders made from the actual artwork. Photos of the finished vinyl will follow."
                     : `Illustration of the ${device.short} outline in this colourway. Artwork coming.`}
                 </p>
@@ -149,12 +149,12 @@ export default async function ProductPage(props: P) {
           </section>
 
           <section className="pdp-buy stack-l" aria-label="Choose and buy">
-            {glow ? (
+            {glow && selected.render ? (
               <fieldset className="choices colorways">
                 <legend>Preview</legend>
                 <LightsSwitch hint="The render now shows the glow" />
               </fieldset>
-            ) : views.length > 1 ? (
+            ) : !glow && views.length > 1 ? (
               <ColorwayPicker
                 path={path}
                 initial={selected.sku}

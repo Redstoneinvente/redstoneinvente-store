@@ -16,15 +16,15 @@ export default function Home() {
   const views = allDeviceViews();
   const groups = productGroups();
   const live = groups.filter((g) => g.status === "in-stock");
-  const glowPrice = variants.find((v) => v.design === "glow")?.price?.value ?? null;
+  const glowPrice = variants.find((v) => v.design === "prototype-glow")?.price?.value ?? null;
   const stockedNames = IN_STOCK_MODELS.map((id) => devices.find((d) => d.id === id)!.short);
   const listNames = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}` : n[0]);
   const glowLater = devices.filter((d) => !IN_STOCK_MODELS.includes(d.id)).map((d) => d.short);
 
   const hero: [DeviceId, string, string][] = [
-    ["xperia-1-iv", "teardown", "red"],
-    ["xperia-1-vi", "teardown", "dark"],
-    ["xperia-1-viii", "teardown", "light"],
+    ["xperia-1-iv", "prototype", "red"],
+    ["xperia-1-vi", "prototype", "dark"],
+    ["xperia-1-viii", "prototype", "light"],
   ];
 
   return (
@@ -35,7 +35,7 @@ export default function Home() {
             <span className="eyebrow">Vinyl skins for Sony Xperia</span>
             <h1 id="hero-title">Precision-cut vinyl skins for Sony&nbsp;Xperia.</h1>
             <p className="lede">
-              Each one cut for a single model, around its own camera module. Teardown and Glow, in stock for the{" "}
+              Each one cut for a single model, around its own camera module. Prototype and Prototype Glow, in stock for the{" "}
               {listNames(stockedNames)}.
             </p>
           </div>
@@ -46,7 +46,7 @@ export default function Home() {
                 const r = skinOf(d, design, c);
                 return (
                   <div key={d} className="hero-phone">
-                    <PhoneRender device={d} skin={r?.skin} interactive priority={i === 1} label={`${devices.find((x) => x.id === d)!.short}, Teardown ${c}, render`} />
+                    <PhoneRender device={d} skin={r?.skin} interactive priority={i === 1} label={`${devices.find((x) => x.id === d)!.short}, Prototype ${c}, render`} />
                   </div>
                 );
               })}
@@ -103,30 +103,30 @@ export default function Home() {
       <section className="glow-band band" aria-labelledby="glow-title" data-lights="on" data-tilt-zone>
         <div className="wrap glow-grid">
           <div className="glow-copy stack-l" data-reveal>
-            <span className="eyebrow glow">Special edition</span>
+            <span className="eyebrow glow">Prototype · Special edition</span>
             <h2 id="glow-title">
               Lights off. <em>It glows.</em>
             </h2>
             <p className="lede">
-              Glow-in-the-dark vinyl, cut to the same outline and camera cutout as every Redstoneinvente skin. Plain by
+              Prototype Glow is our Prototype skin with its white LED strips made to glow in the dark. Prototype by
               day. Flip the switch.
             </p>
             <LightsSwitch />
             <div className="hero-actions">
               {glowPrice != null && <span className="price-xl">{formatMoney(glowPrice)}</span>}
-              <Link className="btn" href="/shop/xperia-1-vi/glow">Shop Glow</Link>
+              <Link className="btn" href="/shop/xperia-1-vi/prototype-glow">Shop Prototype Glow</Link>
             </div>
             <p className="small muted">
-              In stock for the {listNames(stockedNames)}.{glowLater.length > 0 && ` ${listNames(glowLater)}: coming soon.`} Glow shown in renders.
+              In stock for the {listNames(stockedNames)}.{glowLater.length > 0 && ` ${listNames(glowLater)}: coming soon.`} Shown in renders.
             </p>
           </div>
           <div className="glow-stage">
             <div className="hero-phones lit">
               {(["xperia-1-iv", "xperia-1-vi", "xperia-1-viii"] as DeviceId[]).map((d) => {
-                const r = skinOf(d, "glow", "glow");
+                const r = skinOf(d, "prototype-glow", "glow");
                 return (
                   <div key={d} className="hero-phone">
-                    <PhoneRender device={d} skin={r?.skin} night={r?.night} interactive label={`${devices.find((x) => x.id === d)!.short}, Glow skin, render`} />
+                    <PhoneRender device={d} skin={r?.skin} night={r?.night} interactive label={`${devices.find((x) => x.id === d)!.short}, Prototype Glow skin, render`} />
                   </div>
                 );
               })}
@@ -135,30 +135,30 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="band" aria-labelledby="teardown-title" data-tilt-zone>
+      <section className="band" aria-labelledby="prototype-title" data-tilt-zone>
         <div className="wrap split">
           <div className="showcase lit" data-reveal>
             <div className="hero-phones">
               {(["light", "dark"] as const).map((c, i) => (
                 <div key={c} className="hero-phone" style={i === 0 ? { left: "50%", translate: "-92% 0", rotate: "-6deg", height: "86%" } : { left: "50%", translate: "-8% 0", rotate: "5deg", height: "86%" }}>
-                  <PhoneRender device="xperia-1-vi" skin={skinOf("xperia-1-vi", "teardown", c)?.skin} interactive label={`Xperia 1 VI, Teardown ${c}, render`} />
+                  <PhoneRender device="xperia-1-vi" skin={skinOf("xperia-1-vi", "prototype", c)?.skin} interactive label={`Xperia 1 VI, Prototype ${c}, render`} />
                 </div>
               ))}
             </div>
           </div>
           <div className="stack-l" data-reveal>
             <span className="eyebrow">The first design</span>
-            <h2 id="teardown-title">Teardown.</h2>
+            <h2 id="prototype-title">Prototype.</h2>
             <p className="lede">
-              Exposed-internals artwork, redrawn for each model so every panel and screw head lines up with that
-              phone’s own camera module. Inspired by teardowns, not a diagram of the real hardware.
+              Exposed-internals artwork with white LED strips, redrawn for each model so every panel and screw head
+              lines up with that phone’s own camera module. Original artwork, not a diagram of the real hardware.
             </p>
             <dl className="spec">
               <div><dt>Xperia 1 VI</dt><dd>Light · Dark</dd></div>
               <div><dt>Xperia 1 IV</dt><dd>Light · Red</dd></div>
               <div><dt>Xperia 1 VIII</dt><dd>Light · Dark</dd></div>
             </dl>
-            <Link className="link-arrow" href="/shop/xperia-1-vi/teardown">Shop Teardown</Link>
+            <Link className="link-arrow" href="/shop/xperia-1-vi/prototype">Shop Prototype</Link>
           </div>
         </div>
       </section>

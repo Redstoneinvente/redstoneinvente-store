@@ -50,9 +50,9 @@ async function checkout(page, country = "MU") {
   const browser = await chromium.launch();
   try {
     // Reset stock for a predictable run.
-    await setStock(browser, "RI-X1VI-TDN-LGT", 12);
-    await setStock(browser, "RI-X1VI-TDN-DRK", 3);
-    await setStock(browser, "RI-X1VIII-TDN-DRK", 0);
+    await setStock(browser, "RI-X1VI-PRT-LGT", 12);
+    await setStock(browser, "RI-X1VI-PRT-DRK", 3);
+    await setStock(browser, "RI-X1VIII-PRT-DRK", 0);
 
     const ctx = await browser.newContext({ ...devices["iPhone 13"] });
     const page = await ctx.newPage();
@@ -60,11 +60,11 @@ async function checkout(page, country = "MU") {
     page.on("pageerror", (e) => errors.push(e.message));
 
     await step("direct variant link opens the product with compatibility visible", async () => {
-      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=light`);
-      await page.getByRole("heading", { level: 1, name: "Teardown skin for Xperia 1 VI" }).waitFor();
+      await page.goto(`${BASE}/shop/xperia-1-vi/prototype?colorway=light`);
+      await page.getByRole("heading", { level: 1, name: "Prototype skin for Xperia 1 VI" }).waitFor();
       await page.getByText("Fits Sony Xperia 1 VI", { exact: true }).waitFor();
       await page.getByText("Colourway: Light").waitFor();
-      assert.match(await page.title(), /Teardown skin for Sony Xperia 1 VI — Light/);
+      assert.match(await page.title(), /Prototype skin for Sony Xperia 1 VI — Light/);
       const og = await page.locator('meta[property="og:image"]').getAttribute("content");
       assert.ok(og && og.includes("opengraph-image"));
     });
@@ -77,19 +77,19 @@ async function checkout(page, country = "MU") {
       assert.equal(await sw.getAttribute("aria-checked"), "true");
       await page.getByText("Colourway: Dark").waitFor();
       await page.getByText("In stock — 3 left").waitFor();
-      await page.getByRole("img", { name: /Teardown Dark artwork/ }).first().waitFor();
+      await page.getByRole("img", { name: /Prototype Dark artwork/ }).first().waitFor();
       // keyboard: Space toggles back to Light
       await sw.focus();
       await page.keyboard.press("Space");
       await page.waitForURL(/colorway=light/);
       await page.getByText("Colourway: Light").waitFor();
       // a fresh load of a ?colorway= link lands on that colourway
-      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=dark`);
+      await page.goto(`${BASE}/shop/xperia-1-vi/prototype?colorway=dark`);
       assert.equal(await page.getByRole("switch", { name: "Dark colourway" }).getAttribute("aria-checked"), "true");
     });
 
     await step("out-of-stock variant offers interest instead of add to cart", async () => {
-      await page.goto(`${BASE}/shop/xperia-1-viii/teardown?colorway=dark`);
+      await page.goto(`${BASE}/shop/xperia-1-viii/prototype?colorway=dark`);
       await page.getByText("Out of stock", { exact: true }).waitFor();
       assert.equal(await page.locator(".pdp-buy button:has-text('Add to cart'):visible").count(), 0);
       await page.getByRole("button", { name: "Register interest" }).waitFor();
@@ -102,21 +102,21 @@ async function checkout(page, country = "MU") {
     });
 
     await step("glow edition: lights switch and fixed price", async () => {
-      await page.goto(`${BASE}/shop/xperia-1-vi/glow`);
+      await page.goto(`${BASE}/shop/xperia-1-vi/prototype-glow`);
       await page.locator(".pdp-head").getByText("$14.99").first().waitFor();
       const sw = page.getByRole("switch", { name: "Lights off" });
       await sw.click();
       await page.waitForFunction(() => document.querySelector("[data-lights]")?.getAttribute("data-lights") === "off");
-      await page.goto(`${BASE}/shop/xperia-1-v/glow`);
+      await page.goto(`${BASE}/shop/xperia-1-v/prototype-glow`);
       assert.equal(await page.locator(".pdp-buy button:has-text('Add to cart'):visible").count(), 0);
     });
 
     await step("add to cart, change quantity, remove item", async () => {
-      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=light`);
+      await page.goto(`${BASE}/shop/xperia-1-vi/prototype?colorway=light`);
       await page.click('.pdp-buy button[aria-label="Increase quantity"]:visible');
       await page.click(".pdp-buy button:has-text('Add to cart'):visible");
-      await page.getByText("Added Teardown — Light").waitFor();
-      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=dark`);
+      await page.getByText("Added Prototype — Light").waitFor();
+      await page.goto(`${BASE}/shop/xperia-1-vi/prototype?colorway=dark`);
       await page.click(".pdp-buy button:has-text('Add to cart'):visible");
       await page.goto(`${BASE}/cart`);
       await page.locator(".line-device", { hasText: "For Sony Xperia 1 VI" }).first().waitFor();
@@ -148,22 +148,22 @@ async function checkout(page, country = "MU") {
       orderUrl = page.url();
       await page.getByRole("heading", { name: "Thank you. Your order is confirmed." }).waitFor();
       await page.getByText("For Sony Xperia 1 VI").waitFor();
-      await page.getByText("3 × Teardown skin — Light").waitFor();
+      await page.getByText("3 × Prototype skin — Light").waitFor();
       await page.waitForFunction(() => document.querySelector(".cart-count")?.textContent === "0");
     });
 
     await step("stock was decremented by the paid order", async () => {
-      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=light`);
+      await page.goto(`${BASE}/shop/xperia-1-vi/prototype?colorway=light`);
       await page.locator(".pdp-head").getByText("In stock", { exact: true }).waitFor(); // 9 left (>5 shows plain)
       const actx = await browser.newContext({ httpCredentials: ADMIN });
       const a = await actx.newPage();
       await a.goto(`${BASE}/admin/stock`);
-      assert.equal(await a.inputValue('input[name="stock:RI-X1VI-TDN-LGT"]'), "9");
+      assert.equal(await a.inputValue('input[name="stock:RI-X1VI-PRT-LGT"]'), "9");
       await actx.close();
     });
 
     await step("declined payment, then cancel, then retry succeeds", async () => {
-      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=dark`);
+      await page.goto(`${BASE}/shop/xperia-1-vi/prototype?colorway=dark`);
       await page.click(".pdp-buy button:has-text('Add to cart'):visible");
       await checkout(page);
       await page.click('button[data-sim="decline"]');
@@ -203,16 +203,16 @@ async function checkout(page, country = "MU") {
     });
 
     await step("stock conflict: cart blocks checkout when stock drops", async () => {
-      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=light`);
+      await page.goto(`${BASE}/shop/xperia-1-vi/prototype?colorway=light`);
       await page.click('.pdp-buy button[aria-label="Increase quantity"]:visible');
       await page.click('.pdp-buy button[aria-label="Increase quantity"]:visible');
       await page.click(".pdp-buy button:has-text('Add to cart'):visible");
-      await setStock(browser, "RI-X1VI-TDN-LGT", 1);
+      await setStock(browser, "RI-X1VI-PRT-LGT", 1);
       await page.goto(`${BASE}/cart`);
       await page.getByText("Only 1 left").waitFor();
       assert.equal(await page.locator(".summary button.btn-block[disabled]").count(), 1);
       await page.locator(".line").locator("button:has-text('Remove')").click();
-      await setStock(browser, "RI-X1VI-TDN-LGT", 9);
+      await setStock(browser, "RI-X1VI-PRT-LGT", 9);
     });
 
     await step("register interest for an unavailable model", async () => {
@@ -228,7 +228,7 @@ async function checkout(page, country = "MU") {
       const a = await actx.newPage();
       const ref = new URL(orderUrl).pathname.split("/").pop();
       await a.goto(`${BASE}/admin`);
-      await a.locator("tr", { hasText: ref }).getByText("3 × Sony Xperia 1 VI · Teardown Light").waitFor();
+      await a.locator("tr", { hasText: ref }).getByText("3 × Sony Xperia 1 VI · Prototype Light").waitFor();
       await a.goto(`${BASE}/admin/orders/${ref}`);
       await a.fill("#tracking", "RR123456789MU");
       await a.click("text=Mark shipped and queue email");
@@ -285,11 +285,11 @@ async function checkout(page, country = "MU") {
     });
 
     await step("share image and sitemap respond", async () => {
-      const og = await page.request.get(`${BASE}/shop/xperia-1-vi/teardown/opengraph-image`);
+      const og = await page.request.get(`${BASE}/shop/xperia-1-vi/prototype/opengraph-image`);
       assert.equal(og.status(), 200);
       assert.match(og.headers()["content-type"], /image\/png/);
       const sm = await page.request.get(`${BASE}/sitemap.xml`);
-      assert.match(await sm.text(), /shop\/xperia-1-vi\/teardown/);
+      assert.match(await sm.text(), /shop\/xperia-1-vi\/prototype/);
     });
 
     await step("no client-side errors", async () => {

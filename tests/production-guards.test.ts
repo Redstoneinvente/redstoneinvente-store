@@ -33,10 +33,10 @@ describe("production guards", () => {
       expect(s.price).toBe(v.price?.confirmed ? v.price.value : null);
       if (s.sellable) expect(IN_STOCK_MODELS).toContain(v.device);
     }
-    // Teardown has no confirmed price yet; 1 V and 1 VII are not stocked.
-    expect(variants.filter((v) => v.design === "teardown").some((v) => sellability(v).sellable)).toBe(false);
-    expect(sellability(variants.find((v) => v.sku === "RI-X1V-GLW")!).sellable).toBe(false);
-    expect(sellability(variants.find((v) => v.sku === "RI-X1VI-GLW")!)).toMatchObject({ sellable: true, price: 1499 });
+    // Prototype has no confirmed price yet; 1 V and 1 VII are not stocked.
+    expect(variants.filter((v) => v.design === "prototype").some((v) => sellability(v).sellable)).toBe(false);
+    expect(sellability(variants.find((v) => v.sku === "RI-X1V-PRT-GLW")!).sellable).toBe(false);
+    expect(sellability(variants.find((v) => v.sku === "RI-X1VI-PRT-GLW")!)).toMatchObject({ sellable: true, price: 1499 });
     const ready = {
       ...variants[0],
       purchase: "available" as const,

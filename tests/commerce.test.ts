@@ -18,8 +18,8 @@ const customer = {
   phone: "+230 5000 0000",
   address: { line1: "1 Test Street", city: "Port Louis", country: "MU" },
 };
-const DARK = "RI-X1VI-TDN-DRK";
-const RED = "RI-X1VIII-TDN-DRK"; // a sellable variant held at zero stock
+const DARK = "RI-X1VI-PRT-DRK";
+const RED = "RI-X1VIII-PRT-DRK"; // a sellable variant held at zero stock
 
 function pay(ref: string, action: "approve" | "decline" | "cancel", n = 1) {
   const o = getOrder(ref)!;

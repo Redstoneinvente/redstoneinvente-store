@@ -20,7 +20,7 @@
 ## Inputs still needed for launch
 
 1. **Product artwork and photos** for each variant. None were available in this session; the site shows labelled outline illustrations until you add them. Wanted: full rear on the phone, camera-module close-up, edge/material close-up, flat artwork.
-2. **Verified physical fit** per variant (Xperia 1 VI Teardown Light/Dark/Red; Shutter when ready).
+2. **Verified physical fit** per variant (Xperia 1 VI Prototype Light/Dark/Red; Shutter when ready).
 3. **Production approval** of each variant.
 4. **Final prices** in MUR.
 5. **Confirmed product facts:** coverage, package contents, material/finish/thickness/adhesive (only what you can substantiate), case compatibility.
@@ -43,7 +43,7 @@ price: confirmed(125000),     // MUR 1,250.00 (minor units)
 purchase: "available",
 fitVerified: true,
 productionApproved: true,
-images: [{ src: "/products/xperia-1-vi/teardown-dark/rear.jpg", alt: "…", kind: "photo", width: 1600, height: 2000 }],
+images: [{ src: "/products/xperia-1-vi/prototype-dark/rear.jpg", alt: "…", kind: "photo", width: 1600, height: 2000 }],
 ```
 Redeploy. Then set stock in `/admin/stock`.
 
@@ -99,7 +99,7 @@ To update the hosted preview: run the script, copy `preview-out/` into the previ
 
 ## Product images and the colourway switch
 
-The Teardown Light and Dark images are the flat artwork from the 1 VI printable (Detailed pages), labelled “Artwork” on the site. Replace them with photos when you have them (`kind: "photo"`). Red has no artwork yet, so it shows an illustration.
+The Prototype Light and Dark images are the flat artwork from the 1 VI printable (Detailed pages), labelled “Artwork” on the site. Replace them with photos when you have them (`kind: "photo"`). Red has no artwork yet, so it shows an illustration.
 
 On the product page every colourway is rendered up front; the Light/Dark switch shows one and keeps `?colorway=` in the URL. Any other colourway appears as a chip under “Also in”.
 
@@ -131,13 +131,14 @@ See `.env.example`. Required in production: `SITE_URL` (https), `DATABASE_PATH`,
 - **Look:** dark, product-first design system in `src/app/globals.css`. Product cards (`product-card.tsx`), model filter chips on /shop, scroll reveals (`reveal.tsx`).
 - **Renders:** `PhoneRender` (client) draws an SVG phone, lays the real artwork from the printable PDFs over it as a skin, adds gloss, and tilts with the pointer. Every image is labelled as a render.
   - Regenerate the skin layers with `python3 scripts/make-skins.py` (needs Pillow and `pdftoppm`; about 45 s). It writes `public/renders/<model>/*.webp` and `src/config/render-data.json`.
-- **Glow in the dark special edition:** one SKU per model (`RI-<model>-GLW`) at a confirmed $14.99. A "Lights off" switch on the home page and the Glow product page shows the night glow. That glow is an illustration; real glow depends on light exposure.
+- **Prototype Glow (special edition of Prototype):** the Prototype light artwork with its white LED strips in glow-in-the-dark material. One SKU per model (`RI-<model>-PRT-GLW`) at a confirmed $14.99. `make-skins.py` finds the strips as the thick pure-white shapes in the PDF artwork. A "Lights off" switch on the home page and the product page shows only the strips glowing. That glow is an illustration; real glow depends on light exposure.
+  - 1 V and 1 VII have no Prototype artwork yet, so their Prototype Glow listings show an outline drawing and "Coming soon".
 - **In stock:** Xperia 1 IV, 1 VI and 1 VIII (`IN_STOCK_MODELS` in `src/config/catalog.ts`).
   - For those models, purchase is open and fit and production are marked verified, on the strength of "in stock". Confirm this is true before going live.
   - 1 V and 1 VII Glow show "Coming soon" with an interest form.
 - **Currency:** USD (`store.currency`). Check that your Peach Payments account settles USD before going live; this is unverified.
 - **Still to decide:**
-  - Teardown has no confirmed price, so it is not sellable in production. Test mode shows a $12.99 placeholder. Set the price in the catalogue or admin.
+  - Prototype has no confirmed price, so it is not sellable in production. Test mode shows a $12.99 placeholder. Set the price in the catalogue or admin.
   - Xperia 1 VI Red has no artwork. It shows as "Coming soon".
   - Xperia 1 VIII camera: the PDF artwork shows a square camera block, while the reference geometry suggests a tall pill. The renders follow the artwork and draw no lenses. Check this against a real phone.
   - `public/products/xperia-1-vi/*` (the old flat images) is now unused and can be removed.

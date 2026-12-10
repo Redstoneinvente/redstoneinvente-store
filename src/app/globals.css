@@ -117,7 +117,7 @@ p { margin: 0; text-wrap: pretty; }
 .pr-night { opacity: 0; transition: opacity 0.9s var(--ease), filter 0.9s var(--ease); }
 .pr-gloss { position: absolute; pointer-events: none; background: radial-gradient(circle at var(--gx, 28%) var(--gy, 18%), rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 42%), linear-gradient(118deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, 0.06) 100%); mix-blend-mode: soft-light; transition: opacity 0.8s; }
 .lit .pr { filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.55)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4)); }
-[data-lights="off"] .pr-night { opacity: 1; filter: drop-shadow(0 0 10px rgba(120, 255, 170, 0.55)) drop-shadow(0 0 36px rgba(80, 255, 150, 0.35)); }
+[data-lights="off"] .pr-night { opacity: 1; } /* the strip bloom is baked into the night layer, so the outline and camera stay dark */
 [data-lights="off"] .pr-skin { filter: brightness(0.2); }
 [data-lights="off"] .pr-base { filter: brightness(0.28); }
 [data-lights="off"] .pr-gloss { opacity: 0.15; }

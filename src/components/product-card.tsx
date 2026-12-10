@@ -11,7 +11,7 @@ const STATUS = {
 } as const;
 
 export function ProductCard({ g, priority }: { g: ProductGroup; priority?: boolean }) {
-  const glow = g.design.id === "glow";
+  const glow = g.design.id === "prototype-glow";
   const shown = g.variants.filter((v) => v.render).slice(0, 2);
   const st = STATUS[g.status];
   return (

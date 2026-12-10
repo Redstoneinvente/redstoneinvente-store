@@ -10,9 +10,13 @@ outside the outline and inside the camera cutout transparent, and writes:
   src/config/render-data.json             outline aspect, corner radius and
                                           camera cutout box per device
 
-Glow edition layers use the same outline and cutout, filled with a plain
-glow-material surface (day look and lights-off look). Models without artwork
-(1 V, 1 VII) use the rear outline from src/components/device-art.tsx.
+Prototype Glow (the glow-in-the-dark special edition) is the Prototype light
+artwork with its white LED strips printed in glow material. The strips are
+the only thick pure-white shapes on the page named in ART (the 1 VI dark page
+draws them grey, so 1 VI uses its light page).
+It writes a day layer (strips tinted like phosphor) and a night layer (the
+artwork dimmed, strips glowing). Models without artwork (1 V, 1 VII) get no
+layers; render-data still records their outline from device-art.tsx.
 
 Needs poppler (pdftoppm) and Pillow.  Usage: python3 scripts/make-skins.py
 """
@@ -32,11 +36,11 @@ HEIGHT = 1400  # output height in px
 
 # page number in the PDF -> finish name. Camera seed = a point inside the cutout (fractions).
 ART = {
-    "xperia-1-iv": {"pdf": "xperia-1-iv.pdf", "pages": {2: "teardown-light", 3: "teardown-red"}, "seed": (0.17, 0.207), "cut": True},
-    "xperia-1-vi": {"pdf": "xperia-1-vi.pdf", "pages": {2: "teardown-light", 3: "teardown-dark"}, "seed": (0.185, 0.2), "cut": True},
+    "xperia-1-iv": {"pdf": "xperia-1-iv.pdf", "pages": {2: "prototype-light", 3: "prototype-red"}, "seed": (0.17, 0.207), "cut": True, "strips": ("prototype-red", 240)},
+    "xperia-1-vi": {"pdf": "xperia-1-vi.pdf", "pages": {2: "prototype-light", 3: "prototype-dark"}, "seed": (0.185, 0.2), "cut": True, "strips": ("prototype-light", 250)},
     # 1 VIII: the artwork marks the camera area as a solid block. It is kept as
-    # drawn in Teardown and cut out of Glow; no lenses are drawn (layout unconfirmed).
-    "xperia-1-viii": {"pdf": "xperia-1-viii.pdf", "pages": {2: "teardown-light", 3: "teardown-dark"}, "seed": (0.18, 0.21), "cut": False},
+    # drawn in Prototype and in Prototype Glow; no lenses are drawn (layout unconfirmed).
+    "xperia-1-viii": {"pdf": "xperia-1-viii.pdf", "pages": {2: "prototype-light", 3: "prototype-dark"}, "seed": (0.18, 0.21), "cut": False, "strips": ("prototype-dark", 240)},
 }
 
 # From src/components/device-art.tsx GEOMETRY, for models without artwork.
@@ -114,25 +118,39 @@ def save(img, device, finish):
     return img.size
 
 
-def glow_layers(shape):
-    """shape: L mask of the skin (255 = vinyl). Returns (day, night) RGBA images."""
-    w, h = shape.size
-    noise = Image.effect_noise((w, h), 18).point(lambda p: 128 + (p - 128) // 3)
-    # Day: pale phosphor vinyl, soft top-left light.
-    day = Image.new("RGB", (w, h), (226, 233, 211))
-    shade = Image.linear_gradient("L").resize((w, h)).point(lambda p: int(p * 0.10))
-    day = Image.composite(Image.new("RGB", (w, h), (196, 206, 182)), day, shade)
-    day = ImageChops.add(day, Image.merge("RGB", [noise] * 3), 1.0, -128)
-    # Night: luminous green, brightest away from the edges.
-    edge = shape.filter(ImageFilter.GaussianBlur(w * 0.06))
-    core = Image.new("RGB", (w, h), (150, 255, 190))
-    rim = Image.new("RGB", (w, h), (40, 170, 95))
-    night = Image.composite(core, rim, edge)
-    night = ImageChops.add(night, Image.merge("RGB", [noise] * 3), 1.0, -128)
+def odd(n):
+    n = max(3, int(n))
+    return n if n % 2 else n + 1
+
+
+def strip_mask(coloured, thresh):
+    """L mask (255 = LED strip) from a coloured-page layer: thick near-white shapes.
+    An opening (erode, then dilate) removes thin lines, text and dots."""
+    r, g, b, a = coloured.split()
+    lo = ImageChops.darker(ImageChops.darker(r, g), b).point(lambda p: 255 if p >= thresh else 0)
+    m = ImageChops.multiply(lo, a.point(lambda p: 255 if p > 200 else 0))
+    k = odd(coloured.width * 0.014)
+    m = m.filter(ImageFilter.MinFilter(k)).filter(ImageFilter.MaxFilter(k + 2))
+    return m.filter(ImageFilter.GaussianBlur(1.2))
+
+
+def glow_layers(light, strips):
+    """light: RGBA Prototype light layer; strips: L mask the same size. Returns (day, night)."""
+    w, h = light.size
+    alpha = light.getchannel("A")
+    base = light.convert("RGB")
+    # Day: the artwork as printed, strips in pale phosphor vinyl.
+    phosphor = Image.new("RGB", (w, h), (222, 238, 208))
+    day = Image.composite(phosphor, base, strips)
+    # Night: artwork barely visible, strips glowing with a soft bloom.
+    dim = ImageChops.multiply(base, Image.new("RGB", (w, h), (34, 40, 38)))
+    bloom = strips.filter(ImageFilter.GaussianBlur(w * 0.02)).point(lambda p: min(255, int(p * 1.6)))
+    halo = Image.composite(Image.new("RGB", (w, h), (46, 190, 110)), dim, bloom.point(lambda p: int(p * 0.55)))
+    night = Image.composite(Image.new("RGB", (w, h), (170, 255, 200)), halo, strips)
     out = []
     for im in (day, night):
         rgba = im.convert("RGBA")
-        rgba.putalpha(shape)
+        rgba.putalpha(alpha)
         out.append(rgba)
     return out
 
@@ -146,7 +164,7 @@ def main():
                 print(f"skip {device}: {pdf} missing", file=sys.stderr)
                 continue
             entry = None
-            shape_for_glow = None
+            layers = {}
             for page, finish in spec["pages"].items():
                 prefix = os.path.join(tmp, f"{device}-{page}")
                 subprocess.run(["pdftoppm", "-r", "300", "-png", "-f", str(page), "-l", str(page), pdf, prefix],
@@ -168,15 +186,18 @@ def main():
                         "cameraBlock": None if spec["cut"] else norm_box(cam, phone.size),
                         "art": True,
                     }
-                    shape_for_glow = ImageChops.subtract(alpha, cam.filter(ImageFilter.MaxFilter(3)))
                     cut_mask = cam
                 if spec["cut"]:
                     alpha = ImageChops.subtract(alpha, cut_mask.filter(ImageFilter.MaxFilter(3)))
                 rgba = phone.convert("RGBA")
                 rgba.putalpha(alpha)
+                layers[finish] = rgba
                 save(rgba, device, finish)
                 print(device, finish, rgba.size)
-            day, night = glow_layers(shape_for_glow)
+            light = layers["prototype-light"]
+            src, thresh = spec["strips"]
+            strips = strip_mask(layers[src], thresh).resize(light.size)
+            day, night = glow_layers(light, strips)
             save(day, device, "glow-day")
             save(night, device, "glow-night")
             data[device] = entry
@@ -193,9 +214,6 @@ def main():
             m = 3
             box = ((x - m) * s, (y - m) * s, (x + w + m) * s, (y + h + m) * s)
             d.rounded_rectangle(box, (rx + m) * s, fill=0)
-            day, night = glow_layers(shape)
-            save(day, device, "glow-day")
-            save(night, device, "glow-night")
             data[device] = {
                 "aspect": W / H,
                 "body": {"x": 2 * s / W, "y": 2 * s / H, "w": (W - 4 * s) / W, "h": (H - 4 * s) / H},
@@ -204,7 +222,7 @@ def main():
                 "cameraBlock": None,
                 "art": False,
             }
-            print(device, "glow", (W, H))
+            print(device, "outline only", (W, H))
 
     with open(DATA, "w") as f:
         json.dump(data, f, indent=2, sort_keys=True)

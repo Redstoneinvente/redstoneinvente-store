@@ -53,7 +53,7 @@ export type Device = {
   interest: boolean;
 };
 
-export type DesignId = "teardown" | "glow" | "shutter";
+export type DesignId = "prototype" | "prototype-glow" | "shutter";
 
 export type Design = {
   id: DesignId;
@@ -75,7 +75,7 @@ export type Design = {
 export type ColorwayId = "light" | "dark" | "red" | "charcoal" | "glow";
 
 export type ProductImage = {
-  /** Path under /public, e.g. /products/xperia-1-vi/teardown-dark/rear.jpg */
+  /** Path under /public, e.g. /products/xperia-1-vi/prototype-dark/rear.jpg */
   src: string;
   alt: string;
   /** photo = real photograph; render = 3D/2D mockup (labelled on site); flat = flat artwork */
@@ -213,19 +213,19 @@ export const devices: Device[] = [
 
 export const designs: Design[] = [
   {
-    id: "teardown",
-    name: "Teardown",
-    summary: "Teardown-inspired artwork laid out around each model’s camera module.",
+    id: "prototype",
+    name: "Prototype",
+    summary: "Exposed-internals artwork with white LED strips, drawn around each model’s camera module.",
     description:
-      "An original design with an exposed-internals look, drawn separately for each Xperia around its own rear silhouette and camera module. It is teardown-inspired artwork, not a diagram of the phone’s actual hardware.",
+      "Our signature design: an exposed-internals look with white LED-style strips, drawn separately for each Xperia around its own rear silhouette and camera module. It is original artwork, not a diagram of the phone’s actual hardware.",
     stage: "candidate",
   },
   {
-    id: "glow",
-    name: "Glow",
-    summary: "Glow-in-the-dark vinyl, cut for your exact Xperia.",
+    id: "prototype-glow",
+    name: "Prototype Glow",
+    summary: "The Prototype skin, with LED strips that glow in the dark.",
     description:
-      "A special edition in glow-in-the-dark vinyl. Plain by day; after time in the light, it glows. Cut to the same rear outline and camera cutout as our other skins for each model.",
+      "A special edition of Prototype. By day it is the Prototype light artwork; after time in the light, its white LED strips glow in the dark. Same rear outline and camera cutout as Prototype for each model.",
     stage: "candidate",
     edition: "Special edition",
   },
@@ -258,10 +258,10 @@ const backSkinFacts = (d: DeviceId, kind: string): ProductFacts => ({
 const ALL: DeviceId[] = ["xperia-1-iv", "xperia-1-v", "xperia-1-vi", "xperia-1-vii", "xperia-1-viii"];
 
 export const productFacts: Partial<Record<`${DeviceId}/${DesignId}`, ProductFacts>> = {
-  "xperia-1-iv/teardown": backSkinFacts("xperia-1-iv", "precision-cut vinyl"),
-  "xperia-1-vi/teardown": backSkinFacts("xperia-1-vi", "precision-cut vinyl"),
-  "xperia-1-viii/teardown": backSkinFacts("xperia-1-viii", "precision-cut vinyl"),
-  ...Object.fromEntries(ALL.map((d) => [`${d}/glow`, backSkinFacts(d, "glow-in-the-dark vinyl")])),
+  "xperia-1-iv/prototype": backSkinFacts("xperia-1-iv", "precision-cut vinyl"),
+  "xperia-1-vi/prototype": backSkinFacts("xperia-1-vi", "precision-cut vinyl"),
+  "xperia-1-viii/prototype": backSkinFacts("xperia-1-viii", "precision-cut vinyl"),
+  ...Object.fromEntries(ALL.map((d) => [`${d}/prototype-glow`, backSkinFacts(d, "Prototype Glow vinyl")])),
   "xperia-1-vi/shutter": { coverage: null, contents: null, material: null, caseCompatibility: null },
 };
 
@@ -278,53 +278,57 @@ const code: Record<DeviceId, string> = {
   "xperia-1-vii": "X1VII",
   "xperia-1-viii": "X1VIII",
 };
+/** Models whose Prototype artwork exists (the printable PDFs). */
+const ARTWORK_MODELS: DeviceId[] = ["xperia-1-iv", "xperia-1-vi", "xperia-1-viii"];
 const live = (d: DeviceId) =>
   IN_STOCK_MODELS.includes(d)
     ? ({ purchase: "available", fitVerified: true, productionApproved: true } as const)
     : ({ purchase: "not-yet", fitVerified: false, productionApproved: false } as const);
 
-function teardown(d: DeviceId, colorway: "light" | "dark" | "red", tone: string): Variant {
+function prototype(d: DeviceId, colorway: "light" | "dark" | "red", tone: string): Variant {
   const name = colorway[0].toUpperCase() + colorway.slice(1);
-  const skin = `/renders/${d}/teardown-${colorway}.webp`;
+  const skin = `/renders/${d}/prototype-${colorway}.webp`;
   return {
-    sku: `RI-${code[d]}-TDN-${{ light: "LGT", dark: "DRK", red: "RED" }[colorway]}`,
+    sku: `RI-${code[d]}-PRT-${{ light: "LGT", dark: "DRK", red: "RED" }[colorway]}`,
     device: d,
-    design: "teardown",
+    design: "prototype",
     colorway,
     colorwayName: name,
     tone,
     ...live(d),
-    price: null, // Set confirmed(<minor units>) when the Teardown price is final.
-    images: [{ src: skin, alt: `Teardown ${name} artwork for the ${short(d)}, cut to the rear outline`, kind: "flat", caption: `Artwork · ${name}`, width: 600, height: 1400 }],
+    price: null, // Set confirmed(<minor units>) when the Prototype price is final.
+    images: [{ src: skin, alt: `Prototype ${name} artwork for the ${short(d)}, cut to the rear outline`, kind: "flat", caption: `Artwork · ${name}`, width: 600, height: 1400 }],
     packedWeightGrams: null,
     render: { skin },
   };
 }
 
+/** Prototype Glow: needs the model's Prototype artwork (1 V and 1 VII have none yet, so no render). */
 function glow(d: DeviceId): Variant {
+  const art = ARTWORK_MODELS.includes(d);
   const skin = `/renders/${d}/glow-day.webp`;
   return {
-    sku: `RI-${code[d]}-GLW`,
+    sku: `RI-${code[d]}-PRT-GLW`,
     device: d,
-    design: "glow",
+    design: "prototype-glow",
     colorway: "glow",
     colorwayName: "Glow in the dark",
     tone: "#E2E9D3",
     ...live(d),
     price: confirmed(1499),
-    images: [{ src: skin, alt: `Glow skin for the ${short(d)}, render`, kind: "render", caption: "Render · daylight", width: 600, height: 1400 }],
+    images: art ? [{ src: skin, alt: `Prototype Glow skin for the ${short(d)}, render`, kind: "render", caption: "Render · daylight", width: 600, height: 1400 }] : [],
     packedWeightGrams: null,
-    render: { skin, night: `/renders/${d}/glow-night.webp` },
+    render: art ? { skin, night: `/renders/${d}/glow-night.webp` } : null,
   };
 }
 
 export const variants: Variant[] = [
-  teardown("xperia-1-vi", "light", "#E4E1DA"),
-  teardown("xperia-1-vi", "dark", "#1E1E1F"),
+  prototype("xperia-1-vi", "light", "#E4E1DA"),
+  prototype("xperia-1-vi", "dark", "#1E1E1F"),
   {
-    sku: "RI-X1VI-TDN-RED",
+    sku: "RI-X1VI-PRT-RED",
     device: "xperia-1-vi",
-    design: "teardown",
+    design: "prototype",
     colorway: "red",
     colorwayName: "Red",
     tone: "#8E1B1B",
@@ -336,10 +340,10 @@ export const variants: Variant[] = [
     packedWeightGrams: null,
     render: null,
   },
-  teardown("xperia-1-iv", "light", "#E4E1DA"),
-  teardown("xperia-1-iv", "red", "#C8322B"),
-  teardown("xperia-1-viii", "light", "#E4E1DA"),
-  teardown("xperia-1-viii", "dark", "#232326"),
+  prototype("xperia-1-iv", "light", "#E4E1DA"),
+  prototype("xperia-1-iv", "red", "#C8322B"),
+  prototype("xperia-1-viii", "light", "#E4E1DA"),
+  prototype("xperia-1-viii", "dark", "#232326"),
   ...ALL.map(glow),
   {
     sku: "RI-X1VI-SHT-CHR",

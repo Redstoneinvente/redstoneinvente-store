@@ -6,7 +6,7 @@ import { productGroups } from "@/lib/storefront";
 
 export const metadata: Metadata = {
   title: "Shop Xperia skins",
-  description: "Precision-cut vinyl skins for Sony Xperia: Teardown and the Glow special edition. Filter by your exact model.",
+  description: "Precision-cut vinyl skins for Sony Xperia: Prototype and the Prototype Glow special edition. Filter by your exact model.",
 };
 
 export default function Shop() {

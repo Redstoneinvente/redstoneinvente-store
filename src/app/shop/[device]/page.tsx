@@ -27,7 +27,7 @@ export default async function DevicePage({ params }: PageProps<"/shop/[device]">
   const groups = productGroups().filter((g) => g.device.id === d.id);
   const stocked = IN_STOCK_MODELS.includes(d.id);
   const lead = groups.flatMap((g) => g.variants).filter((x) => x.render);
-  const hero = [lead.find((x) => x.design !== "glow"), lead.find((x) => x.design === "glow")].filter(Boolean) as typeof lead;
+  const hero = [lead.find((x) => x.design !== "prototype-glow"), lead.find((x) => x.design === "prototype-glow")].filter(Boolean) as typeof lead;
 
   return (
     <div data-tilt-zone>
