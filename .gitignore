@@ -11,3 +11,4 @@ next-env.d.ts
 private/
 *cost*tracker*
 preview-out/
+__pycache__/

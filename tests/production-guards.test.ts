@@ -47,10 +47,11 @@ describe("production guards", () => {
       expect(s.price).toBe(v.price?.confirmed ? v.price.value : null);
       if (s.sellable) expect(IN_STOCK_MODELS).toContain(v.device);
     }
-    // Prototype (non-glow) has no confirmed price yet. 1 V and 1 VII Glow are switched on
-    // but have no artwork or images yet, so production still refuses them.
-    expect(variants.filter((v) => v.design === "prototype" && v.colorway !== "glow").some((v) => sellability(v).sellable)).toBe(false);
-    expect(sellability(variants.find((v) => v.sku === "RI-X1V-PRT-GLW")!).sellable).toBe(false);
+    // Prototype is USD 9.99 and Glow 14.99 on the four models on sale; 1 VII isn't sold,
+    // and 1 VI Red has no artwork, so production refuses both.
+    expect(sellability(variants.find((v) => v.sku === "RI-X1V-PRT-LGT")!)).toMatchObject({ sellable: true, price: 999 });
+    expect(sellability(variants.find((v) => v.sku === "RI-X1VII-PRT-GLW")!).sellable).toBe(false);
+    expect(sellability(variants.find((v) => v.sku === "RI-X1VI-PRT-RED")!).sellable).toBe(false);
     expect(sellability(variants.find((v) => v.sku === "RI-X1VI-PRT-GLW")!)).toMatchObject({ sellable: true, price: 1499 });
     const ready = {
       ...variants[0],

@@ -91,7 +91,18 @@ OAuth token → `POST /v2/checkout` → redirect to `redirectUrl` → signed POS
 3. Place a sandbox order: a successful payment, a declined card, and a cancelled payment. Confirm each order status in `/admin`, stock movement, and that the webhook arrives (check server logs for “invalid signature”). If Peach signs different fields or uses a different payload shape, adjust `src/lib/payments/peach.ts` / `common.ts`.
 4. Set `PEACH_SANDBOX_VERIFIED=true` in production, add live credentials, `PAYMENTS_MODE=peach-live`.
 
-## Payments: PayPal Checkout
+## Serverless store: PayPal payment links (current plan, Dec 2026)
+
+The owner chose to run the store for free, without a server: the whole site is static files on GitHub Pages, and each skin is bought through its own PayPal payment link. Built with `scripts/build-preview.sh` (sets `NEXT_PUBLIC_STORE_MODE=paypal-links`).
+
+- **Buying:** the product page shows a "Ship to" picker with what to expect for shipping, a "My phone is a …" tick box, and **Buy with PayPal**, which opens that SKU's link from `src/config/paypal-links.ts`. A SKU without a link shows "Checkout opens soon". There is no cart: one skin per purchase.
+- **Price, stock, orders:** held by PayPal (prices can't be changed from the browser). On the site every sellable SKU shows as in stock unless listed in `soldOut` in the same file.
+- **Shipping:** every order ships tracked, with a different courier depending on the destination. PayPal adds shipping for the buyer's address from the shipping rates set in the PayPal Business account (Settings → Shipping, by country or region), so the buyer sees the full total before paying. `src/config/shipping.ts` mirrors those rates for the on-site estimate; set each zone's `carrier`, `amount` and `confirmed: true` once the rates are final. Live per-courier quotes (DHL, FedEx and so on) would need a small server function and courier API accounts; that's a possible later upgrade.
+- **"Notify me" and model requests:** open an email to r.support@redstoneinvente.com (no server to store sign-ups).
+- **Links:** to be created through PayPal's API (sandbox first), then pasted into `src/config/paypal-links.ts` with `live: false` for sandbox links. Live links only with the owner's go-ahead.
+- The server version (cart, checkout, admin, Peach/PayPal Orders) is still in the code and works with `npm run dev`; nothing in it was removed.
+
+## Payments: PayPal Checkout (server version)
 
 Offered next to the card method; the shopper picks one at checkout (the choice only appears when both are on). Either method alone can also run checkout. The store prices in USD, which PayPal accepts; PayPal is hidden automatically if the store currency is one PayPal doesn't take (for example MUR).
 
@@ -111,6 +122,12 @@ Refunds are made in the PayPal dashboard; the order note says so.
 `scripts/build-preview.sh [/base-path] [out-dir]` builds a static, read-only copy of the store in test mode (test prices, dev stock, draft copy, a banner saying it's a preview). It runs the store locally, saves every public page as HTML, and copies the assets. GitHub Pages can't run the server, so in the preview the cart shows a notice instead of totals, checkout and admin are absent, and sign-ups show a notice. It is marked noindex and robots-disallowed.
 
 To update the hosted preview: run the script, copy `preview-out/` into the preview repository, commit and push. Pages republishes in a minute or two.
+
+## Models on sale and the 1 V artwork
+
+On sale: Xperia 1 IV, 1 V, 1 VI and 1 VIII (`IN_STOCK_MODELS`). Prototype USD 9.99, Prototype Glow USD 14.99. 1 VII and other Xperia models are listed under "Currently unsupported" on the shop page (`src/config/unsupported.ts`), each with a Request button.
+
+The 1 V artwork comes from `Xperia_1_V_Kyocera_A4_1.pdf`. Its page labels still read "Xperia 1 VI" (copied from the 1 VI file); the artwork itself is the 1 V's (different outline and camera cutout). It is served as `public/printables/xperia-1-v.pdf`; re-export it with corrected labels when convenient.
 
 ## Product images and the colourway switch
 

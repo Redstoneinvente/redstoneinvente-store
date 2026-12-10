@@ -1,4 +1,4 @@
-import { type Fact, draft } from "@/lib/fact";
+import { type Fact, confirmed, draft } from "@/lib/fact";
 
 /**
  * Business settings. Anything secret lives in environment variables, never here.
@@ -13,7 +13,7 @@ export const store = {
   /** Locale used to format prices. */
   locale: "en-US",
   origin: { country: "MU", label: "Mauritius" },
-  contactEmail: () => process.env.CONTACT_EMAIL || null,
+  contactEmail: () => process.env.CONTACT_EMAIL || contacts.support,
   /** Public link to the original Reddit post(s), shown on About. Optional. */
   communityUrl: () => process.env.COMMUNITY_URL || null,
   legal: {
@@ -32,6 +32,14 @@ export const store = {
   /** Minutes stock is held for a shopper at the payment page. */
   reservationMinutes: 60,
   maxQtyPerLine: 10,
+};
+
+/** Public contact addresses (owner, Dec 2026). */
+export const contacts = {
+  founder: "pranav@redstoneinvente.com",
+  support: "r.support@redstoneinvente.com",
+  business: "r.business@redstoneinvente.com",
+  press: "r.press@redstoneinvente.com",
 };
 
 /** Story copy, used on Home and About. Verified facts from the founder. */
@@ -53,15 +61,18 @@ export const policies: Record<PolicyId, { title: string; body: Fact<string[]> }>
     title: "Shipping",
     body: draft([
       "Orders ship from Mauritius.",
-      "Shipping options and charges for your address are shown at checkout before you pay.",
+      "Every order ships tracked. We use different couriers depending on the destination.",
+      "Shipping for your address is calculated and shown before you pay.",
       "Delivery estimates are shown with each shipping option. They are estimates, not guarantees.",
       "You’ll receive an order confirmation by email, and tracking details if the shipping option includes tracking.",
     ]),
   },
   returns: {
     title: "Returns",
-    body: draft([
-      "Return terms are pending confirmation by Redstoneinvente.",
+    body: confirmed([
+      "You can return a skin within 14 days of delivery if it is unused and still in its unopened packaging.",
+      "To start a return, email r.support@redstoneinvente.com with your order number.",
+      "Skins that have been opened or applied can’t be returned.",
     ]),
   },
   privacy: {

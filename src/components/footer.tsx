@@ -36,6 +36,7 @@ export function Footer() {
             <ul>
               <li><Link href="/about">About</Link></li>
               <li>{email ? <a href={`mailto:${email}`}>{email}</a> : <Link href="/support#contact">Contact</Link>}</li>
+              <li><Link href="/support#contact">Business and press</Link></li>
               <li><Link href="/policies/privacy">Privacy</Link></li>
               <li><Link href="/policies/terms">Terms of sale</Link></li>
             </ul>

@@ -218,6 +218,17 @@ export const devices: Device[] = [
     art: "xperia-1-v",
     identify: draft("Open Settings → About phone. The model name should read “Xperia 1 V”."),
     notCompatibleWith: ["xperia-1-iv", "xperia-1-vi"],
+    printable: {
+      // The PDF's page labels still read "Xperia 1 VI"; the artwork is sized for the 1 V.
+      file: "/printables/xperia-1-v.pdf",
+      designs: [
+        { name: "Detailed Light", preview: "/printables/previews/v-2.webp" },
+        { name: "Detailed Dark", preview: "/printables/previews/v-3.webp" },
+        { name: "Simplified Light", preview: "/printables/previews/v-4.webp" },
+        { name: "Simplified Dark", preview: "/printables/previews/v-5.webp" },
+      ],
+      instructions: PRINT_STEPS,
+    },
     interest: true,
   },
   {
@@ -291,11 +302,11 @@ export const productFacts: Partial<Record<`${DeviceId}/${DesignId}`, ProductFact
 };
 
 /**
- * In stock, per the owner (Dec 2026): Xperia 1 IV, 1 VI and 1 VIII. Their
- * variants are switched on (purchase, fit, production); units on hand are set
- * in /admin/stock. 1 V and 1 VII take interest until they are stocked.
+ * On sale, per the owner (Dec 2026): Xperia 1 IV, 1 V, 1 VI and 1 VIII. Their
+ * variants are switched on (purchase, fit, production). 1 VII is listed under
+ * "Currently unsupported" and takes requests.
  */
-export const IN_STOCK_MODELS: DeviceId[] = ["xperia-1-iv", "xperia-1-vi", "xperia-1-viii"];
+export const IN_STOCK_MODELS: DeviceId[] = ["xperia-1-iv", "xperia-1-v", "xperia-1-vi", "xperia-1-viii"];
 const code: Record<DeviceId, string> = {
   "xperia-1-iv": "X1IV",
   "xperia-1-v": "X1V",
@@ -304,7 +315,7 @@ const code: Record<DeviceId, string> = {
   "xperia-1-viii": "X1VIII",
 };
 /** Models whose Prototype artwork exists (the printable PDFs). */
-const ARTWORK_MODELS: DeviceId[] = ["xperia-1-iv", "xperia-1-vi", "xperia-1-viii"];
+const ARTWORK_MODELS: DeviceId[] = ["xperia-1-iv", "xperia-1-v", "xperia-1-vi", "xperia-1-viii"];
 const live = (d: DeviceId) =>
   IN_STOCK_MODELS.includes(d)
     ? ({ purchase: "available", fitVerified: true, productionApproved: true } as const)
@@ -321,7 +332,7 @@ function prototype(d: DeviceId, colorway: "light" | "dark" | "red", tone: string
     colorwayName: name,
     tone,
     ...live(d),
-    price: null, // Set confirmed(<minor units>) when the Prototype price is final.
+    price: confirmed(999), // USD 9.99 (owner, Dec 2026)
     images: [{ src: skin, alt: `Prototype ${name} artwork for the ${short(d)}, cut to the rear outline`, kind: "flat", caption: `Artwork · ${name}`, width: 600, height: 1400 }],
     packedWeightGrams: null,
     render: { skin },
@@ -329,9 +340,9 @@ function prototype(d: DeviceId, colorway: "light" | "dark" | "red", tone: string
 }
 
 /**
- * Glow in the dark: the special-edition finish of Prototype, sold for every
- * model (owner, Dec 2026). The white LED strips glow. 1 V and 1 VII have no
- * Prototype artwork in the PDFs yet, so they show an outline instead of a render.
+ * Glow in the dark: the special-edition finish of Prototype, USD 14.99, for
+ * every model on sale (owner, Dec 2026). The white LED strips glow. 1 VII has
+ * no Prototype artwork yet, so it shows an outline instead of a render.
  */
 function glow(d: DeviceId): Variant {
   const art = ARTWORK_MODELS.includes(d);
@@ -343,9 +354,7 @@ function glow(d: DeviceId): Variant {
     colorway: "glow",
     colorwayName: "Glow in the dark",
     tone: "#E2E9D3",
-    purchase: "available",
-    fitVerified: true,
-    productionApproved: true,
+    ...live(d),
     price: confirmed(1499),
     images: art ? [{ src: skin, alt: `Prototype Glow in the dark skin for the ${short(d)}, render`, kind: "render", caption: "Render · daylight", width: 600, height: 1400 }] : [],
     packedWeightGrams: null,
@@ -371,6 +380,8 @@ export const variants: Variant[] = [
     packedWeightGrams: null,
     render: null,
   },
+  prototype("xperia-1-v", "light", "#E4E1DA"),
+  prototype("xperia-1-v", "dark", "#1E1E1F"),
   prototype("xperia-1-iv", "light", "#E4E1DA"),
   prototype("xperia-1-iv", "red", "#C8322B"),
   prototype("xperia-1-viii", "light", "#E4E1DA"),

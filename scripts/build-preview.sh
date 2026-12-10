@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds a static, read-only preview of the store for review (e.g. GitHub Pages).
-# Test mode: test prices, dev stock and draft copy, with a banner. No server, so
-# cart totals, checkout, sign-ups and admin don't work in the preview.
+# Draft copy is shown, with a banner. Buying works through PayPal payment links
+# once they're set in src/config/paypal-links.ts; there is no cart or admin.
 # Usage: scripts/build-preview.sh [/base-path] [out-dir]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,7 +9,9 @@ BASE="${1:-/redstoneinvente-preview}"
 OUT="${2:-preview-out}"
 PORT=3200
 TMP="$(mktemp -d)"
-export DEPLOY_ENV=staging PAYMENTS_MODE=simulator STATIC_PREVIEW=1 NEXT_PUBLIC_STATIC_PREVIEW=1
+export DEPLOY_ENV=staging PAYMENTS_MODE=disabled STATIC_PREVIEW=1 NEXT_PUBLIC_STATIC_PREVIEW=1
+# Serverless store: buy buttons are PayPal payment links (src/config/paypal-links.ts).
+export NEXT_PUBLIC_STORE_MODE="${STORE_MODE:-paypal-links}"
 export NEXT_PUBLIC_BASE_PATH="$BASE" DATABASE_PATH="$TMP/preview.db" SITE_URL="http://localhost:$PORT"
 unset ADMIN_PASSWORD
 rm -rf "$OUT" && mkdir -p "$OUT"

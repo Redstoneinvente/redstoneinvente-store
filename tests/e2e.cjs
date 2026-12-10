@@ -111,7 +111,7 @@ async function checkout(page, country = "MU", method) {
       await page.getByText("Colourway: Glow in the dark").waitFor();
       await page.getByRole("switch", { name: "Lights off" }).click();
       await page.waitForFunction(() => document.querySelector("[data-glow-set]")?.getAttribute("data-lights") === "off");
-      // 1 V and 1 VII: Glow is the only finish, and it can be bought (test mode)
+      // 1 V is on sale too (Prototype from its own artwork, plus Glow)
       await page.goto(`${BASE}/shop/xperia-1-v/prototype`);
       await page.locator(".pdp-buy button:has-text('Add to cart'):visible").first().waitFor();
     });
@@ -132,8 +132,8 @@ async function checkout(page, country = "MU", method) {
       await page.waitForFunction(() => document.querySelector(".cart-count")?.textContent === "4");
       await page.locator(".line", { hasText: "Dark" }).locator("button:has-text('Remove')").click();
       await page.waitForFunction(() => document.querySelectorAll(".line").length === 1);
-      await page.getByText("$38.97").first().waitFor(); // 3 × test price $12.99
-      await page.locator(".totals .grand", { hasText: "$43.97" }).waitFor(); // + $5.00 test shipping
+      await page.getByText("$29.97").first().waitFor(); // 3 × $9.99
+      await page.locator(".totals .grand", { hasText: "$34.97" }).waitFor(); // + $5.00 test shipping
     });
 
     await step("checkout validates required fields", async () => {
@@ -288,7 +288,7 @@ async function checkout(page, country = "MU", method) {
 
     await step("printable PDFs download, with design previews", async () => {
       await page.goto(`${BASE}/printables`);
-      for (const id of ["xperia-1-iv", "xperia-1-vi", "xperia-1-viii"]) {
+      for (const id of ["xperia-1-iv", "xperia-1-v", "xperia-1-vi", "xperia-1-viii"]) {
         const link = page.locator(`#${id} a:has-text('Download PDF')`);
         await link.waitFor();
         const r = await page.request.fetch(`${BASE}${await link.getAttribute("href")}`, { method: "HEAD" });
@@ -299,7 +299,6 @@ async function checkout(page, country = "MU", method) {
         const ok = await imgs.evaluateAll((els) => els.every((e) => e.complete && e.naturalWidth > 0) || "loading");
         if (ok !== true) await imgs.last().scrollIntoViewIfNeeded();
       }
-      assert.equal(await page.locator("#xperia-1-v").count(), 0, "1 V printable is held back");
       const broken = await page.evaluate(async () => {
         const bad = [];
         for (const img of document.querySelectorAll(".printable-designs img")) {

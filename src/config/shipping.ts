@@ -16,6 +16,12 @@ import { type Fact, draft } from "@/lib/fact";
  * (or every band amount) is set. In local/staging, `testAmount` is used when
  * the real amount is missing so the checkout can be exercised.
  *
+ * Serverless store (PayPal payment links): PayPal adds shipping for the
+ * buyer's address from the rates set in the PayPal Business account
+ * (Settings → Shipping). Keep those rates and this file in step: the site
+ * uses this file only to show what to expect before the buyer goes to PayPal.
+ * Every order ships tracked; each zone can use a different courier.
+ *
  * Planning estimates (100–150 g per 50 bare skins; ~400–500 g per 50 carded
  * and sleeved skins in one parcel) are documented in docs/HANDOVER.md and are
  * deliberately NOT used here.
@@ -26,6 +32,8 @@ export type WeightBand = { maxGrams: number; amount: number | null };
 export type Rate = {
   id: string;
   label: string;
+  /** Courier for this destination, e.g. "Mauritius Post". Null until confirmed. */
+  carrier: string | null;
   type: "flat" | "weight";
   amount?: number | null;
   bands?: WeightBand[];
@@ -55,12 +63,13 @@ export const shippingZones: Zone[] = [
     rates: [
       {
         id: "mu-standard",
-        label: "Standard delivery",
+        label: "Tracked delivery",
+        carrier: null,
         type: "flat",
         amount: null,
         testAmount: 500,
         estimate: draft("2–5 working days"),
-        tracked: false,
+        tracked: true, // Every order ships tracked (owner, Dec 2026).
         confirmed: false,
       },
     ],
@@ -75,6 +84,7 @@ export const shippingZones: Zone[] = [
       {
         id: "intl-tracked",
         label: "International tracked",
+        carrier: null,
         type: "weight",
         bands: [
           { maxGrams: 100, amount: null },

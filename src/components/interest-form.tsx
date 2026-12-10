@@ -2,7 +2,8 @@
 
 import { useActionState, useId } from "react";
 import { registerInterest, type InterestState } from "@/app/actions";
-import { STATIC_PREVIEW } from "@/lib/base";
+import { contacts } from "@/config/store";
+import { LINKS_MODE, STATIC_PREVIEW } from "@/lib/base";
 
 export function InterestForm({
   device,
@@ -22,6 +23,16 @@ export function InterestForm({
     null,
   );
   const id = useId();
+  if (LINKS_MODE) {
+    // No server to store sign-ups: ask by email instead.
+    const what = [deviceName && `Sony ${deviceName}`, design && `(${design})`].filter(Boolean).join(" ") || "a model you don’t list yet";
+    const href = `mailto:${contacts.support}?subject=${encodeURIComponent(`Notify me: ${what}`)}&body=${encodeURIComponent(`Hi Redstoneinvente,\n\nPlease email me when a skin for ${what} is available.\n\nThanks!`)}`;
+    return (
+      <p>
+        <a className="btn btn-ghost" href={href}>Email me when it’s available</a>
+      </p>
+    );
+  }
   if (state?.ok) return <p className="alert alert-ok" role="status">{state.message}</p>;
   return (
     <form action={action} className="form" noValidate>

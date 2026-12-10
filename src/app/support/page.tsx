@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { devices } from "@/config/catalog";
-import { faq, store } from "@/config/store";
+import { devices, IN_STOCK_MODELS } from "@/config/catalog";
+import { contacts, faq, store } from "@/config/store";
 import { DeviceArt } from "@/components/device-art";
 import { FactText } from "@/components/fact";
 import { visible } from "@/lib/fact";
@@ -30,14 +30,14 @@ export default function Support() {
           </p>
         </div>
         <div className="models" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 150px), 1fr))" }}>
-          {devices.map((d) => (
+          {devices.filter((d) => IN_STOCK_MODELS.includes(d.id)).map((d) => (
             <Link key={d.id} href={`/shop/${d.id}`} className="model">
               <div className="model-art" style={{ height: 170 }}><DeviceArt device={d.art} /></div>
               <div className="model-body"><strong style={{ fontSize: 16 }}>{d.short}</strong></div>
             </Link>
           ))}
         </div>
-        <p className="small muted">Rear outlines drawn by Redstoneinvente. Camera module shape and size differ between generations.</p>
+        <p className="small muted">Rear outlines drawn by Redstoneinvente. Camera module shape and size differ between generations. Other model? See <Link href="/shop#unsupported">currently unsupported models</Link> and request yours.</p>
       </section>
 
       {qs.length > 0 && (
@@ -55,7 +55,7 @@ export default function Support() {
       <section className="band-tight cols" aria-labelledby="pol-h">
         <h2 id="pol-h">Shipping and returns</h2>
         <div className="stack">
-          <p>Orders ship from {store.origin.label}. Shipping costs for your address are shown in the cart before you pay.</p>
+          <p>Orders ship from {store.origin.label}, always tracked. Shipping for your address is calculated and shown before you pay.</p>
           <p><Link className="link-arrow" href="/policies/shipping">Shipping policy</Link></p>
           <p><Link className="link-arrow" href="/policies/returns">Returns policy</Link></p>
         </div>
@@ -64,11 +64,13 @@ export default function Support() {
       <section id="contact" className="band-tight cols" aria-labelledby="contact-h">
         <h2 id="contact-h">Contact</h2>
         <div className="stack">
-          {email ? (
-            <p>Email <a href={`mailto:${email}`}><strong>{email}</strong></a>. Include your order number if you have one.</p>
-          ) : (
-            <p className="muted">Contact details are being set up.</p>
-          )}
+          <ul className="contacts">
+            <li><span>Orders and support</span><a href={`mailto:${email ?? contacts.support}`}>{email ?? contacts.support}</a></li>
+            <li><span>Business and wholesale</span><a href={`mailto:${contacts.business}`}>{contacts.business}</a></li>
+            <li><span>Press</span><a href={`mailto:${contacts.press}`}>{contacts.press}</a></li>
+            <li><span>Pranav, founder</span><a href={`mailto:${contacts.founder}`}>{contacts.founder}</a></li>
+          </ul>
+          <p className="small muted">For orders, include your order number.</p>
         </div>
       </section>
     </div>

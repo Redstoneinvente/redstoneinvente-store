@@ -337,7 +337,7 @@ p { margin: 0; text-wrap: pretty; }
 .night .muted, .night .lede { color: var(--ink-2); }
 .story { display: grid; gap: 40px; }
 @media (min-width: 900px) { .story { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 72px; align-items: center; } }
-.story-art { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: end; }
+.story-art { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: end; }
 .story-art svg, .story-art img { color: var(--ink-2); width: 100%; height: auto; }
 .story-art figcaption { font-size: 12px; color: var(--ink-3); margin-top: 10px; text-align: center; font-family: var(--mono); letter-spacing: 0.06em; }
 .story-art figure { margin: 0; }
@@ -536,3 +536,29 @@ table.t .num { text-align: right; font-variant-numeric: tabular-nums; white-spac
 .pr-island { overflow: visible; filter: drop-shadow(0 0.8cqw 1.2cqw rgba(0, 0, 0, 0.45)); transition: filter 0.8s var(--ease); }
 .pr-island rect { transition: fill 0.5s var(--ease); }
 [data-lights="off"] .pr-island, [data-lights="off"] .pr-island-slab { filter: brightness(0.2); }
+
+/* Other Xperia tile (home model picker) */
+.pick-other { align-content: center; }
+.pick-other-mark { display: grid; place-items: center; width: 64px; height: 132px; font-size: 40px; font-weight: 300; color: var(--ink-3); border: 1.5px dashed var(--rule-2); border-radius: 18px; transition: color 0.2s, border-color 0.2s; }
+.pick-other:hover .pick-other-mark { color: var(--ink); border-color: var(--ink-2); }
+
+/* Currently unsupported models (shop) */
+.unsupported { margin-top: 96px; padding-top: 56px; border-top: 1px solid var(--rule); display: grid; gap: 28px; }
+.unsupported-series h3 { font-size: 13px; font-family: var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 12px; font-weight: 500; }
+.unsupported-series ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.unsupported-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 18px; border-radius: var(--radius); border: 1px solid var(--rule); background: var(--surface); }
+.unsupported-item span { font-weight: 600; letter-spacing: -0.01em; }
+.unsupported-item .btn { min-height: 38px; padding: 0 14px; font-size: 14px; }
+
+/* Contact list (support) */
+.contacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.contacts li { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.contacts li span { color: var(--ink-3); }
+.contacts a { font-weight: 600; word-break: break-all; }
+
+/* PayPal-links buy box */
+.paypal-buy { display: grid; gap: 14px; }
+.ship-est { padding: 14px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--rule); display: grid; gap: 6px; }
+.ship-row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.btn-paypal { width: 100%; background: #ffc439; color: #111; box-shadow: none; }
+.btn-paypal:hover { background: #f2b929; }

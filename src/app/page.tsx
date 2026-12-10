@@ -37,7 +37,7 @@ export default function Home() {
             <h1 id="hero-title">Precision-cut vinyl skins for Sony&nbsp;Xperia.</h1>
             <p className="lede">
               Each one cut for a single model, around its own camera module. Prototype for the{" "}
-              {listNames(stockedNames)}; Prototype Glow for every Xperia 1 from the IV on.
+              {listNames(stockedNames)}, plus the Prototype Glow special edition.
             </p>
           </div>
 
@@ -87,7 +87,7 @@ export default function Home() {
             <p className="muted" style={{ maxWidth: "34ch" }}>Not sure? Settings → About phone → Model. Each skin fits one generation only.</p>
           </div>
           <div className="picker" data-reveal>
-            {views.map((v) => {
+            {views.filter((v) => IN_STOCK_MODELS.includes(v.device.id)).map((v) => {
               const stocked = groups.some((g) => g.device.id === v.device.id && g.status === "in-stock");
               return (
                 <Link key={v.device.id} href={`/shop/${v.device.id}`} className="pick">
@@ -97,6 +97,11 @@ export default function Home() {
                 </Link>
               );
             })}
+            <Link href="/shop#unsupported" className="pick pick-other">
+              <span className="tag tag-wait">Request</span>
+              <span className="pick-other-mark" aria-hidden="true">+</span>
+              <strong>Other Xperia</strong>
+            </Link>
           </div>
         </div>
       </section>
@@ -118,7 +123,7 @@ export default function Home() {
               <Link className="btn" href="/shop/xperia-1-vi/prototype?colorway=glow">Shop Prototype Glow</Link>
             </div>
             <p className="small muted">
-              Available for every Xperia 1 from the IV to the VIII. Shown in renders.
+              Available for the {listNames(stockedNames)}. Shown in renders.
             </p>
           </div>
           <div className="glow-stage">
@@ -191,7 +196,7 @@ export default function Home() {
             </div>
           </div>
           <div className="story-art" data-reveal>
-            {(["xperia-1-iv", "xperia-1-vi", "xperia-1-viii"] as const).map((id) => {
+            {(["xperia-1-iv", "xperia-1-v", "xperia-1-vi", "xperia-1-viii"] as const).map((id) => {
               const p = devices.find((d) => d.id === id)!.printable?.designs[0];
               return (
                 <figure key={id}>

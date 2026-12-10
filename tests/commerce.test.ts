@@ -10,7 +10,6 @@ const { placeOrder, applyPaymentResult, getOrder, retryPayment, sweepExpired, ge
 const { simulatorResult, simulatorProvider } = await import("@/lib/payments/simulator");
 const { signParams, verifyParams, classifyResultCode } = await import("@/lib/payments/signature");
 const { buildQuote } = await import("@/lib/quote");
-const { TEST_MODE_PRICE_MINOR } = await import("@/config/catalog");
 
 const customer = {
   email: "test@example.com",
@@ -60,7 +59,7 @@ describe("signature", () => {
 });
 
 describe("quote", () => {
-  it("uses server prices, test price in local env, and flags concept designs", () => {
+  it("uses server prices and flags concept designs", () => {
     const q = buildQuote(
       [{ sku: DARK, qty: 2 }, { sku: "RI-X1VI-SHT-CHR", qty: 1 }, { sku: "NOPE", qty: 1 }],
       "MU",
@@ -68,11 +67,11 @@ describe("quote", () => {
       () => 5,
     );
     expect(q.lines).toHaveLength(1);
-    expect(q.lines[0].unit).toBe(TEST_MODE_PRICE_MINOR);
+    expect(q.lines[0].unit).toBe(999);
     expect(q.lines[0].device).toBe("Sony Xperia 1 VI");
     expect(q.problems.map((p) => p.kind).sort()).toEqual(["unavailable", "unknown"]);
     expect(q.shipping?.id).toBe("mu-standard");
-    expect(q.total).toBe(TEST_MODE_PRICE_MINOR * 2 + q.shipping!.amount);
+    expect(q.total).toBe(999 * 2 + q.shipping!.amount);
   });
   it("reports insufficient stock", () => {
     const q = buildQuote([{ sku: DARK, qty: 4 }], "MU", null, () => 3);

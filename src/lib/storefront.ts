@@ -1,7 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { devices, variants, type Device, type Variant } from "@/config/catalog";
+import { countryNames, shippingZones } from "@/config/shipping";
 import { designsForDevice, getDesign, productPath } from "./catalog";
+import { isProduction } from "./env";
+import { visible } from "./fact";
 import { stockLevels } from "./inventory";
 import { sellability } from "./sellability";
 
@@ -163,3 +166,47 @@ export function productGroups() {
 export type ProductGroup = ReturnType<typeof productGroups>[number];
 
 export const designName = (id: string) => getDesign(id)?.name ?? id;
+
+export type ShippingEstimate = {
+  code: string;
+  country: string;
+  zone: string;
+  label: string;
+  carrier: string | null;
+  tracked: boolean;
+  estimate: string | null;
+  /** Confirmed charge for one skin, or null when PayPal calculates it at payment. */
+  amount: number | null;
+};
+
+/**
+ * What to expect for shipping, per destination country, for the PayPal-links
+ * store. Only confirmed amounts are shown; otherwise PayPal adds the charge
+ * for the buyer's address before they pay.
+ */
+export function shippingEstimates(): ShippingEstimate[] {
+  const out: ShippingEstimate[] = [];
+  for (const z of shippingZones) {
+    if (!z.enabled && isProduction()) continue;
+    const r = z.rates[0];
+    if (!r) continue;
+    const e = visible(r.estimate);
+    const amount = !r.confirmed
+      ? null
+      : r.type === "flat"
+        ? (r.amount ?? null)
+        : (r.bands?.[0]?.amount ?? null);
+    for (const code of z.countries)
+      out.push({
+        code,
+        country: countryNames[code] ?? code,
+        zone: z.name,
+        label: r.label,
+        carrier: r.carrier,
+        tracked: r.tracked,
+        estimate: e ? e.value : null,
+        amount,
+      });
+  }
+  return out.sort((a, b) => (a.code === "MU" ? -1 : b.code === "MU" ? 1 : a.country.localeCompare(b.country)));
+}

@@ -8,7 +8,7 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { Reveal } from "@/components/reveal";
 import { isTestEnv, paymentsMode, paypalMode, siteUrl, deployEnv } from "@/lib/env";
-import { STATIC_PREVIEW } from "@/lib/base";
+import { LINKS_MODE, STATIC_PREVIEW } from "@/lib/base";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -33,7 +33,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a href="#main" className="skip">Skip to content</a>
         {test && (
           <aside className="testbar" aria-label="Test mode">
-            {STATIC_PREVIEW
+            {STATIC_PREVIEW && LINKS_MODE
+              ? "Preview for review, not the live store yet. Checkout opens once the PayPal links are live."
+              : STATIC_PREVIEW
               ? "Preview for review, not the live store. Test prices and draft copy. Cart totals, checkout and sign-ups need the store’s server and are off here."
               : `Test store (${deployEnv()}, card: ${paymentsMode()}, PayPal: ${paypalMode()}). Prices, stock and draft copy are placeholders. No real orders.`}
           </aside>

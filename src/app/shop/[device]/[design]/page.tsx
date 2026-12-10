@@ -6,6 +6,8 @@ import renderData from "@/config/render-data.json";
 import { shippingZones } from "@/config/shipping";
 import { installGuide, store } from "@/config/store";
 import { AddToCart } from "@/components/add-to-cart";
+import { BuyWithPaypal } from "@/components/buy-with-paypal";
+import { paypalLinks } from "@/config/paypal-links";
 import { ColorwayPicker } from "@/components/colorway-picker";
 import { DeviceArt } from "@/components/device-art";
 import { FactList, FactText } from "@/components/fact";
@@ -18,9 +20,9 @@ import { factsFor, getDesign, getDevice, variantsFor } from "@/lib/catalog";
 import { isProduction } from "@/lib/env";
 import { visible } from "@/lib/fact";
 import { formatMoney } from "@/lib/money";
-import { productGroups, variantView, type VariantView } from "@/lib/storefront";
+import { productGroups, shippingEstimates, variantView, type VariantView } from "@/lib/storefront";
 import { stockLevels } from "@/lib/inventory";
-import { withBase } from "@/lib/base";
+import { LINKS_MODE, withBase } from "@/lib/base";
 
 type P = PageProps<"/shop/[device]/[design]">;
 
@@ -58,6 +60,7 @@ export default async function ProductPage(props: P) {
   if (!r) notFound();
   const { device, design, views, selected } = r;
   const facts = factsFor(device.id, design.id);
+  const shipping = LINKS_MODE ? shippingEstimates() : [];
   const notFor = device.notCompatibleWith.map((id) => devices.find((d) => d.id === id)!.short);
   const install = visible(installGuide);
   const coverage = visible(facts.coverage);
@@ -177,7 +180,17 @@ export default async function ProductPage(props: P) {
 
             {all.map(({ v, priceText, label }) => (
               <div key={v.sku} data-v={v.sku} hidden={hide(v)}>
-                {v.sellable && v.available > 0 ? (
+                {v.sellable && v.available > 0 && LINKS_MODE && v.price != null ? (
+                  <BuyWithPaypal
+                    sku={v.sku}
+                    url={paypalLinks[v.sku]?.url ?? null}
+                    sandbox={paypalLinks[v.sku]?.live === false}
+                    price={v.price}
+                    deviceName={device.name}
+                    label={label}
+                    shipping={shipping}
+                  />
+                ) : v.sellable && v.available > 0 ? (
                   <AddToCart sku={v.sku} available={v.available} label={label} priceText={priceText} max={store.maxQtyPerLine} />
                 ) : (
                   <div className="panel stack">
@@ -193,7 +206,7 @@ export default async function ProductPage(props: P) {
 
             <ul className="assure">
               <li>Cut for the {device.name} only</li>
-              <li>Ships from {store.origin.label}. Costs shown before you pay</li>
+              <li>Ships tracked from {store.origin.label}. Costs shown before you pay</li>
               {device.printable && <li><span>Prefer paper? <Link href={`/printables#${device.id}`}>Free printable version</Link></span></li>}
             </ul>
 
@@ -244,7 +257,9 @@ export default async function ProductPage(props: P) {
                   </li>
                 ))}
               </ul>
-              <p className="small muted" style={{ marginTop: 8 }}>Exact charges for your address are shown in the cart before payment.</p>
+              <p className="small muted" style={{ marginTop: 8 }}>
+                {LINKS_MODE ? "Every order ships tracked. The exact charge for your address is added on PayPal before you pay." : "Exact charges for your address are shown in the cart before payment."}
+              </p>
             </div>
             <div className="fact">
               <h3>Installing it</h3>

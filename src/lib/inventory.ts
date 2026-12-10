@@ -1,6 +1,11 @@
 import type { DatabaseSync } from "node:sqlite";
 import { variants } from "@/config/catalog";
+import { soldOut } from "@/config/paypal-links";
+import { LINKS_MODE } from "./base";
 import { db } from "./db";
+
+/** Display stock for the serverless PayPal-links store: PayPal holds the real counts. */
+const LINKS_STOCK = 99;
 
 export type Line = { sku: string; qty: number };
 
@@ -10,7 +15,15 @@ export function ensureInventoryRows(d: DatabaseSync = db()) {
   for (const v of variants) ins.run(v.sku);
 }
 
-export function stockLevels(d: DatabaseSync = db()): Record<string, { onHand: number; reserved: number; available: number }> {
+export function stockLevels(d?: DatabaseSync): Record<string, { onHand: number; reserved: number; available: number }> {
+  if (LINKS_MODE && !d)
+    return Object.fromEntries(
+      variants.map((v) => {
+        const n = soldOut.includes(v.sku) ? 0 : LINKS_STOCK;
+        return [v.sku, { onHand: n, reserved: 0, available: n }];
+      }),
+    );
+  d ??= db();
   ensureInventoryRows(d);
   const rows = d.prepare("SELECT sku, on_hand, reserved FROM inventory").all() as {
     sku: string;

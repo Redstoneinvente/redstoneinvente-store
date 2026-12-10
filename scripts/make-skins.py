@@ -15,7 +15,7 @@ artwork with its white LED strips printed in glow material. The strips are
 the only thick pure-white shapes on the page named in ART (the 1 VI dark page
 draws them grey, so 1 VI uses its light page).
 It writes a day layer (strips tinted like phosphor) and a night layer (the
-artwork dimmed, strips glowing). Models without artwork (1 V, 1 VII) get no
+artwork dimmed, strips glowing). Models without artwork (1 VII) get no
 layers; render-data still records their outline from device-art.tsx.
 
 Needs poppler (pdftoppm) and Pillow.  Usage: python3 scripts/make-skins.py
@@ -37,6 +37,8 @@ HEIGHT = 1400  # output height in px
 # page number in the PDF -> finish name. Camera seed = a point inside the cutout (fractions).
 ART = {
     "xperia-1-iv": {"pdf": "xperia-1-iv.pdf", "pages": {2: "prototype-light", 3: "prototype-red"}, "seed": (0.17, 0.207), "cut": True, "strips": ("prototype-red", 240)},
+    # 1 V: its PDF's page labels still read "Xperia 1 VI" (copied from the 1 VI file); the artwork is the 1 V's.
+    "xperia-1-v": {"pdf": "xperia-1-v.pdf", "pages": {2: "prototype-light", 3: "prototype-dark"}, "seed": (0.185, 0.2), "cut": True, "strips": ("prototype-light", 250)},
     "xperia-1-vi": {"pdf": "xperia-1-vi.pdf", "pages": {2: "prototype-light", 3: "prototype-dark"}, "seed": (0.185, 0.2), "cut": True, "strips": ("prototype-light", 250)},
     # 1 VIII: the artwork marks the square camera island as a solid block; it is
     # cut out, and the render draws the island in its place (see phone-render.tsx).
@@ -45,7 +47,6 @@ ART = {
 
 # From src/components/device-art.tsx GEOMETRY, for models without artwork.
 GEOM = {
-    "xperia-1-v": {"w": 270, "h": 627, "module": (21.5, 20.5, 57, 195, 28.5)},
     "xperia-1-vii": {"w": 271, "h": 584, "module": (18.5, 20.5, 60, 197, 29)},
 }
 
