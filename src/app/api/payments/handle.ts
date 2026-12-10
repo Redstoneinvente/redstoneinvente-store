@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { flattenBody } from "./parse";
+import { readBody } from "./parse";
 import { providerById } from "@/lib/payments";
-import { applyPaymentResult } from "@/lib/orders";
+import { applyPaymentResult, orderLinkForCheckout } from "@/lib/orders";
 import { flushOutbox } from "@/lib/email";
 import { siteUrl } from "@/lib/env";
 
@@ -12,12 +12,22 @@ import { siteUrl } from "@/lib/env";
 export async function handleResult(req: Request, providerId: string, kind: "return" | "webhook") {
   const provider = providerById(providerId);
   if (!provider) return new NextResponse("Unknown or inactive payment provider", { status: 404 });
-  const params = await flattenBody(req);
-  const parsed = provider.parseResult(params);
+  const { params, json } = await readBody(req);
+  let parsed;
+  try {
+    parsed = await provider.parseResult({ kind, params, json, headers: req.headers });
+  } catch (e) {
+    console.error(`[payments] ${providerId} ${kind} could not be checked`, e);
+    if (kind === "webhook") return new NextResponse("Try again", { status: 503 });
+    parsed = null;
+  }
+  if (parsed === "ignore") return NextResponse.json({ received: true, ignored: true });
   if (!parsed) {
-    console.warn(`[payments] rejected ${kind} with invalid signature from ${providerId}`);
-    if (kind === "webhook") return new NextResponse("Invalid signature", { status: 401 });
-    return NextResponse.redirect(`${siteUrl()}/cart?payment=unverified`, 303);
+    console.warn(`[payments] ${kind} from ${providerId} not verified or not a payment result`);
+    if (kind === "webhook") return new NextResponse("Not verified", { status: 401 });
+    // PayPal returns ?token=<its order id>: show our order (still unpaid) rather than the cart.
+    const back = params.token ? orderLinkForCheckout(providerId, params.token) : null;
+    return NextResponse.redirect(back ? `${siteUrl()}${back}` : `${siteUrl()}/cart?payment=unverified`, 303);
   }
   const out = applyPaymentResult(provider.id, parsed, params);
   void flushOutbox();

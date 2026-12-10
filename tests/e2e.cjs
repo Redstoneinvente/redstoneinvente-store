@@ -34,7 +34,7 @@ async function setStock(browser, sku, n) {
   await ctx.close();
 }
 
-async function checkout(page, country = "MU") {
+async function checkout(page, country = "MU", method) {
   await page.goto(`${BASE}/checkout?country=${country}`);
   await page.fill("#f-email", "buyer@example.com");
   await page.fill("#f-phone", "+230 5000 0000");
@@ -42,8 +42,9 @@ async function checkout(page, country = "MU") {
   await page.fill("#f-line1", "1 Royal Road");
   await page.fill("#f-city", "Port Louis");
   await page.check('input[name="confirmModel"]');
+  if (method) await page.check(`input[name="method"][value="${method}"]`);
   await page.click("button.btn-block");
-  await page.waitForURL(/\/dev\/pay\//);
+  if (!method || method === "simulator") await page.waitForURL(/\/dev\/pay\//);
 }
 
 (async () => {
@@ -181,6 +182,39 @@ async function checkout(page, country = "MU") {
       await page.click('button[data-sim="approve"]');
       await page.getByRole("heading", { name: "Thank you. Your order is confirmed." }).waitFor();
     });
+
+    if (process.env.E2E_PAYPAL) {
+      await step("PayPal: shopper chooses PayPal, approves, order is paid", async () => {
+        await page.goto(`${BASE}/shop/xperia-1-vi/prototype?colorway=dark`);
+        await page.click(".pdp-buy button:has-text('Add to cart'):visible");
+        await page.goto(`${BASE}/checkout`);
+        await page.getByText("Pay with your PayPal account").waitFor();
+        await checkout(page, "MU", "paypal");
+        await page.waitForURL(/\/order\/RI-/);
+        await page.getByRole("heading", { name: "Thank you. Your order is confirmed." }).waitFor();
+      });
+      await step("PayPal: cancel on PayPal, then retry with PayPal", async () => {
+        await page.goto(`${BASE}/shop/xperia-1-vi/prototype?colorway=dark`);
+        await page.click(".pdp-buy button:has-text('Add to cart'):visible");
+        let once = true;
+        await page.route("**/approve?*", (r) => {
+          const url = once ? r.request().url() + "&cancel=1" : r.request().url();
+          once = false;
+          return r.continue({ url });
+        });
+        await checkout(page, "MU", "paypal");
+        await page.getByRole("heading", { name: "Payment cancelled." }).waitFor();
+        await page.click("text=Try payment again");
+        await page.getByRole("heading", { name: "Thank you. Your order is confirmed." }).waitFor();
+        await page.unroute("**/approve?*");
+      });
+      await step("PayPal: unverified webhook is rejected", async () => {
+        const r = await page.request.post(`${BASE}/api/payments/paypal/webhook`, {
+          data: { event_type: "PAYMENT.CAPTURE.COMPLETED", resource: { id: "X", status: "COMPLETED", custom_id: "x" } },
+        });
+        assert.equal(r.status(), 401);
+      });
+    }
 
     await step("duplicate payment notifications are ignored", async () => {
       // Re-post the approved simulator result for the first order to the webhook twice.

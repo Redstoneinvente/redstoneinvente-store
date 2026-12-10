@@ -5,7 +5,8 @@ delete process.env.DEPLOY_ENV;
 process.env.PAYMENTS_MODE = "simulator";
 process.env.DATABASE_PATH = ":memory:";
 
-const { paymentsMode, isProduction } = await import("@/lib/env");
+const { paymentsMode, paypalMode, isProduction } = await import("@/lib/env");
+const { enabledProviders } = await import("@/lib/payments");
 const { sellability } = await import("@/lib/sellability");
 const { IN_STOCK_MODELS } = await import("@/config/catalog");
 const { visible, draft, confirmed } = await import("@/lib/fact");
@@ -19,6 +20,19 @@ describe("production guards", () => {
     expect(isProduction()).toBe(true);
     expect(paymentsMode()).toBe("disabled");
     expect(() => simulatorProvider()).toThrow();
+  });
+  it("refuses PayPal sandbox in production, and lists PayPal launch checks when live is asked for", () => {
+    process.env.PAYPAL_MODE = "sandbox";
+    expect(paypalMode()).toBe("disabled");
+    expect(enabledProviders()).toHaveLength(0);
+    process.env.PAYPAL_MODE = "live";
+    expect(paypalMode()).toBe("live");
+    const labels = launchChecks().map((c) => c.label);
+    expect(labels).toContain("PayPal live credentials set");
+    expect(labels).toContain("PayPal sandbox order verified");
+    // Live PayPal without credentials or verification keeps checkout closed.
+    expect(checkoutOpen().open).toBe(false);
+    delete process.env.PAYPAL_MODE;
   });
   it("hides draft facts", () => {
     expect(visible(draft("x"))).toBeNull();

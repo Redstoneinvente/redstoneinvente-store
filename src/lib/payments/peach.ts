@@ -75,6 +75,7 @@ export function peachProvider(live: boolean): PaymentProvider {
   const c = peachConfig(live);
   return {
     id: "peach",
+    label: "Card",
     async createCheckout(req) {
       const missing = peachMissing(live);
       if (missing.length) throw new Error(`Peach is not configured: ${missing.join(", ")}`);
@@ -107,7 +108,7 @@ export function peachProvider(live: boolean): PaymentProvider {
       if (!j.redirectUrl) throw new Error("Peach checkout: no redirectUrl in response");
       return { redirectUrl: j.redirectUrl, checkoutId: j.checkoutId ?? null };
     },
-    parseResult(params) {
+    async parseResult({ params }) {
       // Result POSTs to shopperResultUrl are signed with the secret token;
       // webhooks with the dashboard webhook secret. Accept either.
       return parseSignedResult(params, c.secretToken) ?? parseSignedResult(params, c.webhookSecret);

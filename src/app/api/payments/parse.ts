@@ -1,17 +1,18 @@
 import { flatten } from "@/lib/payments/signature";
 
-/** Accept form-encoded, JSON or query-string payloads; return flat string params. */
-export async function flattenBody(req: Request): Promise<Record<string, string>> {
+/** Accept form-encoded, JSON or query-string payloads; return flat string params and any JSON body. */
+export async function readBody(req: Request): Promise<{ params: Record<string, string>; json: unknown }> {
   const url = new URL(req.url);
-  const out: Record<string, string> = {};
-  for (const [k, v] of url.searchParams) out[k] = v;
-  if (req.method !== "POST") return out;
+  const params: Record<string, string> = {};
+  for (const [k, v] of url.searchParams) params[k] = v;
+  if (req.method !== "POST") return { params, json: null };
   const type = req.headers.get("content-type") || "";
   if (type.includes("application/json")) {
-    Object.assign(out, flatten(await req.json().catch(() => ({}))));
-  } else {
-    const text = await req.text();
-    for (const [k, v] of new URLSearchParams(text)) out[k] = v;
+    const json = await req.json().catch(() => null);
+    Object.assign(params, flatten(json ?? {}));
+    return { params, json };
   }
-  return out;
+  const text = await req.text();
+  for (const [k, v] of new URLSearchParams(text)) params[k] = v;
+  return { params, json: null };
 }

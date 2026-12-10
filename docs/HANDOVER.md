@@ -13,7 +13,7 @@
 - A variant is sold only if `purchase: "available"`, `fitVerified`, `productionApproved`, a **confirmed** price, at least one image, and stock > 0.
 - Shipping rates are offered only when `confirmed: true` with real amounts.
 - Unconfirmed (“draft”) facts and policies are hidden.
-- `PAYMENTS_MODE` can only be `peach-live` or is forced to `disabled`; the simulator returns 404.
+- `PAYMENTS_MODE` can only be `peach-live` or is forced to `disabled`; the simulator returns 404. `PAYPAL_MODE` can only be `live` or is forced to `disabled`.
 - Checkout stays closed until every required launch check passes (`/admin/launch` or `npm run check:launch`).
 - Emails are only sent when `EMAIL_SENDING_ENABLED=true`. Otherwise they queue in `/admin/outbox`.
 
@@ -91,6 +91,21 @@ OAuth token → `POST /v2/checkout` → redirect to `redirectUrl` → signed POS
 3. Place a sandbox order: a successful payment, a declined card, and a cancelled payment. Confirm each order status in `/admin`, stock movement, and that the webhook arrives (check server logs for “invalid signature”). If Peach signs different fields or uses a different payload shape, adjust `src/lib/payments/peach.ts` / `common.ts`.
 4. Set `PEACH_SANDBOX_VERIFIED=true` in production, add live credentials, `PAYMENTS_MODE=peach-live`.
 
+## Payments: PayPal Checkout
+
+Offered next to the card method; the shopper picks one at checkout (the choice only appears when both are on). Either method alone can also run checkout. The store prices in USD, which PayPal accepts; PayPal is hidden automatically if the store currency is one PayPal doesn't take (for example MUR).
+
+Integration (`src/lib/payments/paypal.ts`, PayPal Orders v2, redirect flow, no PayPal script on our pages):
+OAuth client-credentials token → `POST /v2/checkout/orders` (intent CAPTURE, amount and `custom_id` from our server-side order) → redirect to PayPal's `payer-action` link → PayPal sends the shopper to `/api/payments/paypal/return?token=<order id>` → we capture the order with our credentials and read the result from PayPal's answer (nothing in the URL is trusted) → webhooks to `/api/payments/paypal/webhook` are checked with PayPal's verify-webhook-signature API, and `CHECKOUT.ORDER.APPROVED` is captured even if the shopper never came back. Return and webhook for the same capture apply once. Amount mismatches go to review, as with Peach.
+
+**Not yet exercised against PayPal** (no sandbox credentials here; it is covered by unit tests with a mocked PayPal API). Before going live:
+1. On developer.paypal.com create a sandbox app; copy its client ID and secret. Add a webhook for `https://<staging>/api/payments/paypal/webhook` with the events `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`, `PAYMENT.CAPTURE.REFUNDED`; copy its webhook ID.
+2. Deploy staging with `DEPLOY_ENV=staging`, `PAYPAL_MODE=sandbox`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`.
+3. With a sandbox buyer account: pay an order, cancel one on PayPal's page, and close the tab after approving one (the webhook should still capture it). Check each in `/admin` and the server logs.
+4. In production set `PAYPAL_SANDBOX_VERIFIED=true`, the live app's credentials and webhook ID, and `PAYPAL_MODE=live`. The launch checklist lists the PayPal checks once `PAYPAL_MODE=live`.
+
+Refunds are made in the PayPal dashboard; the order note says so.
+
 ## Review preview (GitHub Pages)
 
 `scripts/build-preview.sh [/base-path] [out-dir]` builds a static, read-only copy of the store in test mode (test prices, dev stock, draft copy, a banner saying it's a preview). It runs the store locally, saves every public page as HTML, and copies the assets. GitHub Pages can't run the server, so in the preview the cart shows a notice instead of totals, checkout and admin are absent, and sign-ups show a notice. It is marked noindex and robots-disallowed.
@@ -114,7 +129,7 @@ docker run -p 3000:3000 -v redstone-data:/data --env-file .env.production redsto
 or `npm ci && npm run build && npm start` with the env vars set. Put HTTPS in front. Back up `/data/store.db` daily (e.g. `sqlite3 store.db ".backup backup.db"`).
 
 ### Environment variables
-See `.env.example`. Required in production: `SITE_URL` (https), `DATABASE_PATH`, `PAYMENTS_MODE=peach-live`, the five `PEACH_*` credentials, `PEACH_SANDBOX_VERIFIED=true`, `CONTACT_EMAIL`, `ADMIN_PASSWORD` (12+ chars). For email: `EMAIL_SENDING_ENABLED=true`, `RESEND_API_KEY`, `EMAIL_FROM`.
+See `.env.example`. Required in production: `SITE_URL` (https), `DATABASE_PATH`, at least one live payment method (`PAYMENTS_MODE=peach-live` with the five `PEACH_*` credentials and `PEACH_SANDBOX_VERIFIED=true`, and/or `PAYPAL_MODE=live` with `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID` and `PAYPAL_SANDBOX_VERIFIED=true`), `CONTACT_EMAIL`, `ADMIN_PASSWORD` (12+ chars). For email: `EMAIL_SENDING_ENABLED=true`, `RESEND_API_KEY`, `EMAIL_FROM`.
 
 ### Development fixtures (never active in production)
 - Payment simulator (`src/lib/payments/simulator.ts`, `/dev/pay/[tx]`).

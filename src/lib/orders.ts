@@ -6,7 +6,8 @@ import { db, tx } from "./db";
 import { isTestEnv, siteUrl } from "./env";
 import { enqueueOrderEmail } from "./email";
 import { commitReserved, release, reserve, takeUnreserved, type Line } from "./inventory";
-import { activeProvider } from "./payments";
+import { activeProvider, providerById } from "./payments";
+import type { PaymentProvider } from "./payments/types";
 import type { ParsedResult } from "./payments/types";
 import { buildQuote, type Problem } from "./quote";
 
@@ -118,9 +119,9 @@ export type CreateResult =
  * Create an order from a cart, reserve its stock and start a payment.
  * Everything that affects the charge is recomputed here from server data.
  */
-export async function placeOrder(lines: Line[], customer: Customer, rateId: string): Promise<CreateResult> {
-  const provider = activeProvider();
-  if (!provider) return { ok: false, error: "Checkout is not open yet." };
+export async function placeOrder(lines: Line[], customer: Customer, rateId: string, method?: string): Promise<CreateResult> {
+  const provider = method ? providerById(method) : activeProvider();
+  if (!provider) return { ok: false, error: method ? "That payment method isn’t available. Please choose another." : "Checkout is not open yet." };
 
   const created = tx((d) => {
     sweepExpired(d);
@@ -179,18 +180,17 @@ export async function placeOrder(lines: Line[], customer: Customer, rateId: stri
   });
 
   if (!created.ok) return created;
-  return startAttempt(created.orderId, created.ref, created.accessKey, created.total, created.currency);
+  return startAttempt(provider, created.orderId, created.ref, created.accessKey, created.total, created.currency);
 }
 
 async function startAttempt(
+  provider: PaymentProvider,
   orderId: number,
   ref: string,
   accessKey: string,
   total: number,
   currency: string,
 ): Promise<CreateResult> {
-  const provider = activeProvider();
-  if (!provider) return { ok: false, error: "Checkout is not open yet." };
   const n = (db().prepare("SELECT COUNT(*) AS n FROM payment_attempts WHERE order_id = ?").get(orderId) as { n: number }).n + 1;
   const merchantTxId = `${ref.replace("-", "")}A${n}`; // 8–16 chars, unique per attempt
   db().prepare("INSERT INTO payment_attempts (order_id, provider, merchant_tx_id) VALUES (?, ?, ?)").run(
@@ -228,7 +228,7 @@ async function startAttempt(
 }
 
 /** Retry payment for a failed/cancelled/expired order (re-reserves stock). */
-export async function retryPayment(ref: string, accessKey: string): Promise<CreateResult> {
+export async function retryPayment(ref: string, accessKey: string, method?: string): Promise<CreateResult> {
   const r = tx((d) => {
     sweepExpired(d);
     const o = getOrder(ref, d);
@@ -252,7 +252,23 @@ export async function retryPayment(ref: string, accessKey: string): Promise<Crea
     return { ok: true as const, o };
   });
   if (!r.ok) return r;
-  return startAttempt(r.o.id, r.o.ref, r.o.access_key, r.o.total_minor, r.o.currency);
+  // Retry with the method used last time if it's still offered, else the default.
+  const last = db().prepare("SELECT provider FROM payment_attempts WHERE order_id = ? ORDER BY id DESC LIMIT 1").get(r.o.id) as
+    | { provider: string }
+    | undefined;
+  const provider = (method && providerById(method)) || (last && providerById(last.provider)) || activeProvider();
+  if (!provider) return { ok: false, error: "Checkout is not open yet." };
+  return startAttempt(provider, r.o.id, r.o.ref, r.o.access_key, r.o.total_minor, r.o.currency);
+}
+
+/** The customer's order page for a provider checkout id (PayPal's order id), if we started it. */
+export function orderLinkForCheckout(provider: string, checkoutId: string): string | null {
+  const row = db()
+    .prepare(
+      "SELECT o.ref, o.access_key FROM payment_attempts a JOIN orders o ON o.id = a.order_id WHERE a.provider = ? AND a.checkout_id = ?",
+    )
+    .get(provider, checkoutId) as { ref: string; access_key: string } | undefined;
+  return row ? `/order/${row.ref}?k=${row.access_key}` : null;
 }
 
 export function safeEqual(a: string, b: string) {
@@ -300,7 +316,7 @@ export function applyPaymentResult(provider: string, r: ParsedResult, raw: Recor
       if (alreadyPaid) {
         // A second successful payment for an already-paid order (e.g. an old
         // attempt completed after a retry). Flag it for a refund.
-        addNote(`Second successful payment ${r.merchantTxId} (${r.code}). Refund it in the Peach dashboard.`);
+        addNote(`Second successful payment ${r.merchantTxId} (${r.code}). Refund it in the ${provider === "paypal" ? "PayPal" : "Peach"} dashboard.`);
         setStatus("needs_review");
         return { duplicate: false, ...base, status: "needs_review" as OrderStatus };
       }

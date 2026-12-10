@@ -21,12 +21,17 @@ const customer = {
 const DARK = "RI-X1VI-PRT-DRK";
 const RED = "RI-X1VIII-PRT-DRK"; // a sellable variant held at zero stock
 
-function pay(ref: string, action: "approve" | "decline" | "cancel", n = 1) {
+/** Parse a simulator result the way the return route does. */
+async function sim(params: Record<string, string>) {
+  const r = await simulatorProvider().parseResult({ kind: "return", params, json: null, headers: new Headers() });
+  return r === "ignore" ? null : r;
+}
+
+async function pay(ref: string, action: "approve" | "decline" | "cancel", n = 1) {
   const o = getOrder(ref)!;
   const tx = `${ref.replace("-", "")}A${n}`;
   const raw = simulatorResult(tx, `simco_${tx}`, o.total_minor, o.currency, action);
-  const parsed = simulatorProvider().parseResult(raw)!;
-  return applyPaymentResult("simulator", parsed, raw);
+  return applyPaymentResult("simulator", (await sim(raw))!, raw);
 }
 
 beforeEach(() => {
@@ -87,9 +92,9 @@ describe("orders", () => {
     expect(r.redirectUrl).toMatch(/^\/dev\/pay\//);
     expect(stockLevels()[DARK]).toMatchObject({ onHand: 3, reserved: 2, available: 1 });
 
-    const first = pay(r.ref, "approve");
+    const first = await pay(r.ref, "approve");
     expect(first.status).toBe("paid");
-    const dup = pay(r.ref, "approve");
+    const dup = await pay(r.ref, "approve");
     expect(dup.duplicate).toBe(true);
     expect(stockLevels()[DARK]).toMatchObject({ onHand: 1, reserved: 0 });
     expect(getItems(getOrder(r.ref)!.id)[0]).toMatchObject({ sku: DARK, device: "Sony Xperia 1 VI", qty: 2 });
@@ -115,28 +120,28 @@ describe("orders", () => {
   it("releases stock on decline, and retry re-reserves", async () => {
     const r = await placeOrder([{ sku: DARK, qty: 1 }], customer, "mu-standard");
     if (!r.ok) throw new Error(r.error);
-    expect(pay(r.ref, "decline").status).toBe("payment_failed");
+    expect((await pay(r.ref, "decline")).status).toBe("payment_failed");
     expect(stockLevels()[DARK].reserved).toBe(0);
     const again = await retryPayment(r.ref, r.accessKey);
     expect(again.ok).toBe(true);
     expect(stockLevels()[DARK].reserved).toBe(1);
-    expect(pay(r.ref, "cancel", 2).status).toBe("cancelled");
+    expect((await pay(r.ref, "cancel", 2)).status).toBe("cancelled");
     expect(stockLevels()[DARK].reserved).toBe(0);
     await retryPayment(r.ref, r.accessKey);
-    expect(pay(r.ref, "approve", 3).status).toBe("paid");
+    expect((await pay(r.ref, "approve", 3)).status).toBe("paid");
     expect(stockLevels()[DARK]).toMatchObject({ onHand: 2, reserved: 0 });
   });
 
   it("a stale attempt's failure does not cancel a newer attempt", async () => {
     const r = await placeOrder([{ sku: DARK, qty: 1 }], customer, "mu-standard");
     if (!r.ok) throw new Error(r.error);
-    pay(r.ref, "cancel", 1);
+    await pay(r.ref, "cancel", 1);
     await retryPayment(r.ref, r.accessKey);
     // attempt 1 sends a late decline
     const o = getOrder(r.ref)!;
     const tx = `${r.ref.replace("-", "")}A1`;
     const raw = simulatorResult(tx, `x_${tx}`, o.total_minor, "USD", "decline");
-    applyPaymentResult("simulator", simulatorProvider().parseResult(raw)!, raw);
+    applyPaymentResult("simulator", (await sim(raw))!, raw);
     expect(getOrder(r.ref)!.status).toBe("pending_payment");
   });
 
@@ -150,8 +155,8 @@ describe("orders", () => {
     // Someone else buys the stock, then the late payment arrives.
     const other = await placeOrder([{ sku: DARK, qty: 3 }], customer, "mu-standard");
     if (!other.ok) throw new Error(other.error);
-    pay(other.ref, "approve");
-    expect(pay(r.ref, "approve").status).toBe("paid_stock_conflict");
+    await pay(other.ref, "approve");
+    expect((await pay(r.ref, "approve")).status).toBe("paid_stock_conflict");
     expect(stockLevels()[DARK].onHand).toBe(0);
   });
 
@@ -160,8 +165,8 @@ describe("orders", () => {
     if (!r.ok) throw new Error(r.error);
     const tx = `${r.ref.replace("-", "")}A1`;
     const raw = simulatorResult(tx, `simco_${tx}`, 100, "USD", "approve");
-    expect(simulatorProvider().parseResult({ ...raw, amount: "1.01" })).toBeNull();
-    expect(applyPaymentResult("simulator", simulatorProvider().parseResult(raw)!, raw).status).toBe("needs_review");
+    expect(await sim({ ...raw, amount: "1.01" })).toBeNull();
+    expect(applyPaymentResult("simulator", (await sim(raw))!, raw).status).toBe("needs_review");
     expect(stockLevels()[DARK].reserved).toBe(0);
   });
 });

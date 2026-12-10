@@ -43,11 +43,12 @@ export function simulatorProvider(): PaymentProvider {
   if (isProduction()) throw new Error("The payment simulator is disabled in production.");
   return {
     id: "simulator",
+    label: "Card (test simulator)",
     async createCheckout(req) {
       const checkoutId = `simco_${req.merchantTxId}`;
       return { redirectUrl: `/dev/pay/${encodeURIComponent(req.merchantTxId)}`, checkoutId };
     },
-    parseResult(params) {
+    async parseResult({ params }) {
       return parseSignedResult(params, SIMULATOR_SECRET);
     },
   };

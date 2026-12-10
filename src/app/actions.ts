@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { checkoutOpen } from "@/lib/launch";
 import { available } from "@/lib/inventory";
 import { placeOrder, retryPayment } from "@/lib/orders";
+import { paymentMethods } from "@/lib/payments";
 import { buildQuote, shippingCountries, type Quote } from "@/lib/quote";
 import { getVariant, variantLabel } from "@/lib/catalog";
 
@@ -73,6 +74,7 @@ export type CartQuote = {
   quote: Quote;
   countries: { code: string; name: string }[];
   checkout: { open: boolean; reason: string | null };
+  methods: { id: string; label: string }[];
 };
 
 /** Authoritative cart view: server prices, stock, shipping and totals. */
@@ -117,6 +119,7 @@ export async function quoteCart(
     quote,
     countries: shippingCountries().map((code) => ({ code, name: countryNames[code] ?? code })),
     checkout: checkoutOpen(),
+    methods: paymentMethods(),
   };
 }
 
@@ -134,6 +137,7 @@ const checkoutSchema = z.object({
   country: z.string().length(2),
   rate: z.string().min(1, "Choose a shipping option"),
   confirmModel: z.literal("on", { message: "Please confirm your phone model" }),
+  method: z.string().max(20).optional(),
 });
 
 export type CheckoutState =
@@ -164,15 +168,16 @@ export async function startCheckout(rawLines: { sku: string; qty: number }[], fo
       address: { line1: f.line1, line2: f.line2, city: f.city, region: f.region, postcode: f.postcode, country: f.country },
     },
     f.rate,
+    f.method,
   );
   if (!r.ok) return { ok: false, error: r.error, changed: !!r.problems?.length };
   return { ok: true, redirectUrl: r.redirectUrl };
 }
 
-export async function retryOrderPayment(ref: string, key: string): Promise<CheckoutState> {
+export async function retryOrderPayment(ref: string, key: string, method?: string): Promise<CheckoutState> {
   const gate = checkoutOpen();
   if (!gate.open) return { ok: false, error: gate.reason ?? "Checkout is not open." };
-  const r = await retryPayment(ref, key);
+  const r = await retryPayment(ref, key, typeof method === "string" ? method.slice(0, 20) : undefined);
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, redirectUrl: r.redirectUrl };
 }

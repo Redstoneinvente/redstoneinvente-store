@@ -29,6 +29,17 @@ export function paymentsMode(): PaymentsMode {
   return mode;
 }
 
+export type PaypalMode = "disabled" | "sandbox" | "live";
+
+/** PayPal Checkout, offered alongside the card provider. Same rules: live only in production. */
+export function paypalMode(): PaypalMode {
+  const v = process.env.PAYPAL_MODE;
+  const mode: PaypalMode = v === "sandbox" || v === "live" ? v : "disabled";
+  if (isProduction() && mode !== "live") return "disabled";
+  if (!isProduction() && mode === "live") return "disabled";
+  return mode;
+}
+
 export function siteUrl(): string {
   return (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 }

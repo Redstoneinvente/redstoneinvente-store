@@ -23,10 +23,25 @@ export type ParsedResult = {
   currency: string | null;
 };
 
+/** What a return redirect or webhook delivered. */
+export type ResultInput = {
+  kind: "return" | "webhook";
+  /** Query string and form/JSON body, flattened. */
+  params: Record<string, string>;
+  /** Parsed JSON body, when the body was JSON. */
+  json: unknown;
+  headers: Headers;
+};
+
+export type ProviderId = "peach" | "simulator" | "paypal";
+
 export interface PaymentProvider {
-  id: "peach" | "simulator";
+  id: ProviderId;
+  /** Shown to shoppers when more than one payment method is offered. */
+  label: string;
   /** Returns the URL to send the shopper to, plus the provider's checkout id. */
   createCheckout(req: CheckoutRequest): Promise<{ redirectUrl: string; checkoutId: string | null }>;
-  /** Verify and parse a result POST/webhook. Returns null if the signature is invalid. */
-  parseResult(params: Record<string, string>): ParsedResult | null;
+  /** Verify and parse a result redirect or webhook. Null: unverified or unusable.
+   *  "ignore": verified, but not an event that changes an order. */
+  parseResult(input: ResultInput): Promise<ParsedResult | null | "ignore">;
 }

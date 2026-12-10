@@ -28,6 +28,7 @@ export function CheckoutForm({ initialCountry }: { initialCountry: string }) {
   const { lines, ready } = useCart();
   const [country, setCountry] = useState(initialCountry);
   const [rate, setRate] = useState<string | null>(null);
+  const [method, setMethod] = useState<string | null>(null);
   const q = useQuote(country, rate);
   const [state, setState] = useState<CheckoutState>(null);
   const [pending, start] = useTransition();
@@ -45,6 +46,7 @@ export function CheckoutForm({ initialCountry }: { initialCountry: string }) {
   const t = q.quote;
   const blocked = !q.checkout.open || q.lines.some((l) => l.problem) || t.noShipping;
   const devicesInCart = [...new Set(q.lines.map((l) => l.device))];
+  const chosen = q.methods.find((m) => m.id === method) ?? q.methods[0] ?? null;
 
   const submit = (fd: FormData) => {
     start(async () => {
@@ -106,6 +108,29 @@ export function CheckoutForm({ initialCountry }: { initialCountry: string }) {
           ))}
           {errs.rate && <span className="err">{errs.rate}</span>}
         </fieldset>
+
+        {q.methods.length > 0 && (
+          <fieldset className="form" style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend><h2 style={{ fontSize: 22, marginBottom: 12 }}>Payment</h2></legend>
+            {q.methods.length === 1 ? (
+              <input type="hidden" name="method" value={q.methods[0].id} />
+            ) : (
+              q.methods.map((m) => (
+                <label key={m.id} className="radio-card">
+                  <input type="radio" name="method" value={m.id} checked={chosen?.id === m.id} onChange={() => setMethod(m.id)} />
+                  <span style={{ flex: 1 }}>
+                    <strong>{m.label}</strong>
+                    <br />
+                    <span className="small muted">
+                      {m.id === "paypal" ? "Pay with your PayPal account, or a card through PayPal." : "Debit or credit card on our payment provider’s secure page."}
+                    </span>
+                  </span>
+                </label>
+              ))
+            )}
+            {q.methods.length === 1 && <p className="small muted">You’ll pay with {q.methods[0].label}.</p>}
+          </fieldset>
+        )}
       </div>
 
       <aside className="summary panel stack" aria-label="Order summary">
@@ -131,10 +156,12 @@ export function CheckoutForm({ initialCountry }: { initialCountry: string }) {
         </label>
         {errs.confirmModel && <span className="err">{errs.confirmModel}</span>}
         <button className="btn btn-block" disabled={blocked || pending}>
-          {pending ? "Starting secure payment…" : `Pay ${t.shipping ? formatMoney(t.total) : ""}`}
+          {pending
+            ? chosen?.id === "paypal" ? "Opening PayPal…" : "Starting secure payment…"
+            : `${chosen?.id === "paypal" ? "Pay with PayPal" : "Pay"} ${t.shipping ? formatMoney(t.total) : ""}`}
         </button>
         <p className="small muted">
-          You’ll pay on our payment provider’s secure page and come back here for your confirmation. By paying you agree
+          You’ll pay on {chosen?.id === "paypal" ? "PayPal’s" : "our payment provider’s"} secure page and come back here for your confirmation. By paying you agree
           to the <Link href="/policies/terms">terms of sale</Link> and <Link href="/policies/returns">returns policy</Link>.
         </p>
       </aside>

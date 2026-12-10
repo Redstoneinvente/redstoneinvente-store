@@ -2,9 +2,11 @@ import { variants } from "@/config/catalog";
 import { installGuide, policies, store } from "@/config/store";
 import { shippingZones } from "@/config/shipping";
 import { validateCatalog } from "./catalog";
-import { deployEnv, isProduction, paymentsMode, siteUrl } from "./env";
+import { deployEnv, isProduction, paymentsMode, paypalMode, siteUrl } from "./env";
 import { emailSendingEnabled } from "./email";
+import { enabledProviders } from "./payments";
 import { peachMissing } from "./payments/peach";
+import { PAYPAL_CURRENCIES, paypalMissing } from "./payments/paypal";
 import { productionBlockers } from "./sellability";
 
 export type Check = { label: string; ok: boolean; detail?: string; required: boolean };
@@ -28,15 +30,32 @@ export function launchChecks(): Check[] {
     variants.map((v) => `${v.sku}: ${productionBlockers(v).join(", ") || "ready"}`).join("\n"),
   );
 
-  const mode = process.env.PAYMENTS_MODE;
-  add("PAYMENTS_MODE is peach-live", mode === "peach-live", `current: ${mode || "unset"}`);
-  const missing = peachMissing(true);
-  add("Peach live credentials set", missing.length === 0, missing.length ? `missing: ${missing.join(", ")}` : undefined);
+  const card = process.env.PAYMENTS_MODE;
+  const pp = process.env.PAYPAL_MODE;
   add(
-    "Peach sandbox order verified",
-    process.env.PEACH_SANDBOX_VERIFIED === "true",
-    "Set PEACH_SANDBOX_VERIFIED=true after completing the sandbox test in docs/HANDOVER.md",
+    "A live payment method is on",
+    card === "peach-live" || pp === "live",
+    `PAYMENTS_MODE: ${card || "unset"} (needs peach-live) · PAYPAL_MODE: ${pp || "unset"} (needs live)`,
   );
+  if (card === "peach-live") {
+    const missing = peachMissing(true);
+    add("Peach live credentials set", missing.length === 0, missing.length ? `missing: ${missing.join(", ")}` : undefined);
+    add(
+      "Peach sandbox order verified",
+      process.env.PEACH_SANDBOX_VERIFIED === "true",
+      "Set PEACH_SANDBOX_VERIFIED=true after completing the sandbox test in docs/HANDOVER.md",
+    );
+  }
+  if (pp === "live") {
+    const missing = paypalMissing(true);
+    add("PayPal live credentials set", missing.length === 0, missing.length ? `missing: ${missing.join(", ")}` : undefined);
+    add("PayPal accepts the store currency", PAYPAL_CURRENCIES.includes(store.currency), store.currency);
+    add(
+      "PayPal sandbox order verified",
+      process.env.PAYPAL_SANDBOX_VERIFIED === "true",
+      "Set PAYPAL_SANDBOX_VERIFIED=true after completing the PayPal sandbox test in docs/HANDOVER.md",
+    );
+  }
 
   add("SITE_URL is https", siteUrl().startsWith("https://"), siteUrl());
   add("CONTACT_EMAIL set", !!store.contactEmail());
@@ -61,9 +80,13 @@ export function launchChecks(): Check[] {
 
 /** Whether customers can start checkout right now. */
 export function checkoutOpen(): { open: boolean; reason: string | null } {
-  const mode = paymentsMode();
-  if (mode === "disabled")
-    return { open: false, reason: isProduction() ? "Checkout opens soon." : `Payments disabled (PAYMENTS_MODE / DEPLOY_ENV=${deployEnv()}).` };
+  if (enabledProviders().length === 0)
+    return {
+      open: false,
+      reason: isProduction()
+        ? "Checkout opens soon."
+        : `Payments disabled (PAYMENTS_MODE=${paymentsMode()}, PAYPAL_MODE=${paypalMode()}, DEPLOY_ENV=${deployEnv()}).`,
+    };
   if (!isProduction()) return { open: true, reason: null };
   const failing = launchChecks().filter((c) => c.required && !c.ok);
   return failing.length ? { open: false, reason: "Checkout opens soon." } : { open: true, reason: null };

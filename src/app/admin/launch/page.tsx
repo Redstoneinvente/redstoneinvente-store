@@ -1,12 +1,12 @@
 import { launchChecks } from "@/lib/launch";
-import { deployEnv, paymentsMode } from "@/lib/env";
+import { deployEnv, paymentsMode, paypalMode } from "@/lib/env";
 
 export default function Launch() {
   const checks = launchChecks();
   return (
     <div className="stack-l" style={{ maxWidth: 900 }}>
       <h1 style={{ fontSize: 32 }}>Launch checklist</h1>
-      <p className="muted">Environment: <strong>{deployEnv()}</strong> · payments: <strong>{paymentsMode()}</strong>. In production, checkout only opens when every required check passes.</p>
+      <p className="muted">Environment: <strong>{deployEnv()}</strong> · card: <strong>{paymentsMode()}</strong> · PayPal: <strong>{paypalMode()}</strong>. In production, checkout only opens when every required check passes.</p>
       <div className="table-wrap">
         <table className="t">
           <thead><tr><th></th><th>Check</th><th>Detail</th></tr></thead>
