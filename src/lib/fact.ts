@@ -1,4 +1,4 @@
-import { isTestEnv } from "./env";
+import { isTestEnv } from "./env.ts";
 
 /**
  * A statement about the physical product, a policy or an operating detail.

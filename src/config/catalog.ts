@@ -18,7 +18,7 @@
  * Prices are integers in minor units of the store currency (see store.currency):
  *   USD 14.99 => 1499
  */
-import { type Fact, confirmed, draft } from "@/lib/fact";
+import { type Fact, confirmed, draft } from "../lib/fact.ts";
 
 export type DeviceId =
   | "xperia-1-vi"

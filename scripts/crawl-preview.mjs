@@ -6,7 +6,7 @@ import path from "node:path";
 const [origin, base, out] = process.argv.slice(2);
 const SKIP = /^\/(api|admin|dev|checkout|order)(\/|$)/;
 const seen = new Set();
-const queue = ["/"];
+const queue = ["/", "/thanks"];
 const save = (rel, body) => {
   const file = path.join(out, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });

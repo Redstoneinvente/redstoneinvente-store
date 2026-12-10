@@ -9,6 +9,7 @@ import { Footer } from "@/components/footer";
 import { Reveal } from "@/components/reveal";
 import { isTestEnv, paymentsMode, paypalMode, siteUrl, deployEnv } from "@/lib/env";
 import { LINKS_MODE, STATIC_PREVIEW } from "@/lib/base";
+import { paypalLinks } from "@/config/paypal-links";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -34,7 +35,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {test && (
           <aside className="testbar" aria-label="Test mode">
             {STATIC_PREVIEW && LINKS_MODE
-              ? "Preview for review, not the live store yet. Checkout opens once the PayPal links are live."
+              ? Object.values(paypalLinks).some((l) => l?.live)
+                ? "Preview for review, not the live store yet."
+                : "Preview, not the live store yet. Buy buttons use PayPal’s sandbox: test purchases only, no real money."
               : STATIC_PREVIEW
               ? "Preview for review, not the live store. Test prices and draft copy. Cart totals, checkout and sign-ups need the store’s server and are off here."
               : `Test store (${deployEnv()}, card: ${paymentsMode()}, PayPal: ${paypalMode()}). Prices, stock and draft copy are placeholders. No real orders.`}

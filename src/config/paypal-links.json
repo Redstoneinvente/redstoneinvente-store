@@ -1,0 +1,62 @@
+{
+  "RI-X1VI-PRT-LGT": {
+    "url": "https://www.sandbox.paypal.com/ncp/payment/PLB-5LQ2A64VRN98",
+    "live": false,
+    "id": "PLB-5LQ2A64VRN98"
+  },
+  "RI-X1VI-PRT-DRK": {
+    "url": "https://www.sandbox.paypal.com/ncp/payment/PLB-VJ2R2CBC96R9",
+    "live": false,
+    "id": "PLB-VJ2R2CBC96R9"
+  },
+  "RI-X1V-PRT-LGT": {
+    "url": "https://www.sandbox.paypal.com/ncp/payment/PLB-XBZYTSTDN85K",
+    "live": false,
+    "id": "PLB-XBZYTSTDN85K"
+  },
+  "RI-X1V-PRT-DRK": {
+    "url": "https://www.sandbox.paypal.com/ncp/payment/PLB-3Y8X8ZRNZRNE",
+    "live": false,
+    "id": "PLB-3Y8X8ZRNZRNE"
+  },
+  "RI-X1IV-PRT-LGT": {
+    "url": "https://www.sandbox.paypal.com/ncp/payment/PLB-FR6WNMN4388M",
+    "live": false,
+    "id": "PLB-FR6WNMN4388M"
+  },
+  "RI-X1IV-PRT-RED": {
+    "url": "https://www.sandbox.paypal.com/ncp/payment/PLB-SG7TENYS5HE4",
+    "live": false,
+    "id": "PLB-SG7TENYS5HE4"
+  },
+  "RI-X1VIII-PRT-LGT": {
+    "url": "https://www.sandbox.paypal.com/ncp/payment/PLB-XHQPBE6MK79R",
+    "live": false,
+    "id": "PLB-XHQPBE6MK79R"
+  },
+  "RI-X1VIII-PRT-DRK": {
+    "url": "https://www.sandbox.paypal.com/ncp/payment/PLB-LZJ4JNKJFT3V",
+    "live": false,
+    "id": "PLB-LZJ4JNKJFT3V"
+  },
+  "RI-X1IV-PRT-GLW": {
+    "url": "https://www.sandbox.paypal.com/ncp/payment/PLB-PHV9T3QH6LA7",
+    "live": false,
+    "id": "PLB-PHV9T3QH6LA7"
+  },
+  "RI-X1V-PRT-GLW": {
+    "url": "https://www.sandbox.paypal.com/ncp/payment/PLB-KRLQQKMFN37W",
+    "live": false,
+    "id": "PLB-KRLQQKMFN37W"
+  },
+  "RI-X1VI-PRT-GLW": {
+    "url": "https://www.sandbox.paypal.com/ncp/payment/PLB-DFECSSAW9HKQ",
+    "live": false,
+    "id": "PLB-DFECSSAW9HKQ"
+  },
+  "RI-X1VIII-PRT-GLW": {
+    "url": "https://www.sandbox.paypal.com/ncp/payment/PLB-G987TH2HZ23M",
+    "live": false,
+    "id": "PLB-G987TH2HZ23M"
+  }
+}

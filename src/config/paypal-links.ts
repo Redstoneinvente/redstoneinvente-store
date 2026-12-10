@@ -7,17 +7,16 @@
  * and stock live in PayPal too, so they can't be changed from the browser.
  *
  * A SKU without a link shows "Checkout opens soon" instead of a buy button.
- * Links are created through PayPal's API (scripts/paypal-links.ts, to be
- * added once API access is set up) and pasted here.
- *
- * `live: false` marks sandbox links: the site says so next to the button.
- * Never set live links without the owner's go-ahead.
+ * Links are created and updated through PayPal's API by scripts/paypal-links.ts,
+ * which writes paypal-links.json. `live: false` marks sandbox links: the site
+ * says so next to the button. Never create live links without the owner's
+ * go-ahead.
  */
-export type PaypalLink = { url: string; live: boolean };
+import links from "./paypal-links.json";
 
-export const paypalLinks: Partial<Record<string, PaypalLink>> = {
-  // "RI-X1VI-PRT-GLW": { url: "https://www.paypal.com/ncp/payment/XXXXXXXX", live: true },
-};
+export type PaypalLink = { url: string; live: boolean; id?: string };
+
+export const paypalLinks: Partial<Record<string, PaypalLink>> = links;
 
 /**
  * Stock shown on the site in this mode (PayPal enforces the real count). Every
