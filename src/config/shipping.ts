@@ -4,7 +4,7 @@ import { type Fact, draft } from "@/lib/fact";
  * SHIPPING
  * ========
  * Zones map destination countries (ISO 3166-1 alpha-2) to rates.
- * Amounts are MUR minor units (cents).
+ * Amounts are minor units of the store currency (cents).
  *
  * Rate types:
  *  - "flat":   one charge per order.
@@ -58,7 +58,7 @@ export const shippingZones: Zone[] = [
         label: "Standard delivery",
         type: "flat",
         amount: null,
-        testAmount: 10000,
+        testAmount: 500,
         estimate: draft("2–5 working days"),
         tracked: false,
         confirmed: false,
@@ -81,7 +81,7 @@ export const shippingZones: Zone[] = [
           { maxGrams: 250, amount: null },
           { maxGrams: 500, amount: null },
         ],
-        testAmount: 45000,
+        testAmount: 1500,
         estimate: draft("7–20 working days"),
         tracked: true,
         confirmed: false,

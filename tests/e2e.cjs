@@ -52,7 +52,7 @@ async function checkout(page, country = "MU") {
     // Reset stock for a predictable run.
     await setStock(browser, "RI-X1VI-TDN-LGT", 12);
     await setStock(browser, "RI-X1VI-TDN-DRK", 3);
-    await setStock(browser, "RI-X1VI-TDN-RED", 0);
+    await setStock(browser, "RI-X1VIII-TDN-DRK", 0);
 
     const ctx = await browser.newContext({ ...devices["iPhone 13"] });
     const page = await ctx.newPage();
@@ -62,7 +62,7 @@ async function checkout(page, country = "MU") {
     await step("direct variant link opens the product with compatibility visible", async () => {
       await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=light`);
       await page.getByRole("heading", { level: 1, name: "Teardown skin for Xperia 1 VI" }).waitFor();
-      await page.getByText("Fits: Sony Xperia 1 VI").waitFor();
+      await page.getByText("Fits Sony Xperia 1 VI", { exact: true }).waitFor();
       await page.getByText("Colourway: Light").waitFor();
       assert.match(await page.title(), /Teardown skin for Sony Xperia 1 VI — Light/);
       const og = await page.locator('meta[property="og:image"]').getAttribute("content");
@@ -89,7 +89,7 @@ async function checkout(page, country = "MU") {
     });
 
     await step("out-of-stock variant offers interest instead of add to cart", async () => {
-      await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=red`);
+      await page.goto(`${BASE}/shop/xperia-1-viii/teardown?colorway=dark`);
       await page.getByText("Out of stock", { exact: true }).waitFor();
       assert.equal(await page.locator(".pdp-buy button:has-text('Add to cart'):visible").count(), 0);
       await page.getByRole("button", { name: "Register interest" }).waitFor();
@@ -97,7 +97,17 @@ async function checkout(page, country = "MU") {
 
     await step("concept design is not purchasable", async () => {
       await page.goto(`${BASE}/shop/xperia-1-vi/shutter`);
-      await page.getByText("In development — not yet for sale").waitFor();
+      await page.locator(".pdp-head").getByText("In development", { exact: true }).waitFor();
+      assert.equal(await page.locator(".pdp-buy button:has-text('Add to cart'):visible").count(), 0);
+    });
+
+    await step("glow edition: lights switch and fixed price", async () => {
+      await page.goto(`${BASE}/shop/xperia-1-vi/glow`);
+      await page.locator(".pdp-head").getByText("$14.99").first().waitFor();
+      const sw = page.getByRole("switch", { name: "Lights off" });
+      await sw.click();
+      await page.waitForFunction(() => document.querySelector("[data-lights]")?.getAttribute("data-lights") === "off");
+      await page.goto(`${BASE}/shop/xperia-1-v/glow`);
       assert.equal(await page.locator(".pdp-buy button:has-text('Add to cart'):visible").count(), 0);
     });
 
@@ -117,8 +127,8 @@ async function checkout(page, country = "MU") {
       await page.waitForFunction(() => document.querySelector(".cart-count")?.textContent === "4");
       await page.locator(".line", { hasText: "Dark" }).locator("button:has-text('Remove')").click();
       await page.waitForFunction(() => document.querySelectorAll(".line").length === 1);
-      await page.getByText("MUR 2,970").first().waitFor(); // 3 × test price 990
-      await page.locator(".totals .grand", { hasText: "MUR 3,070" }).waitFor(); // + MUR 100 test shipping
+      await page.getByText("$38.97").first().waitFor(); // 3 × test price $12.99
+      await page.locator(".totals .grand", { hasText: "$43.97" }).waitFor(); // + $5.00 test shipping
     });
 
     await step("checkout validates required fields", async () => {
@@ -144,7 +154,7 @@ async function checkout(page, country = "MU") {
 
     await step("stock was decremented by the paid order", async () => {
       await page.goto(`${BASE}/shop/xperia-1-vi/teardown?colorway=light`);
-      await page.getByText("In stock", { exact: true }).waitFor(); // 9 left (>5 shows plain)
+      await page.locator(".pdp-head").getByText("In stock", { exact: true }).waitFor(); // 9 left (>5 shows plain)
       const actx = await browser.newContext({ httpCredentials: ADMIN });
       const a = await actx.newPage();
       await a.goto(`${BASE}/admin/stock`);
@@ -207,7 +217,7 @@ async function checkout(page, country = "MU") {
 
     await step("register interest for an unavailable model", async () => {
       await page.goto(`${BASE}/shop/xperia-1-v`);
-      await page.getByRole("heading", { name: "Want a vinyl skin for the Xperia 1 V?" }).waitFor();
+      await page.getByRole("heading", { name: "Want one for the Xperia 1 V?" }).waitFor();
       await page.fill('input[type="email"]', "fan@example.com");
       await page.click("button:has-text('Register interest')");
       await page.getByText("We’ll email you once").waitFor();

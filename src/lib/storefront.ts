@@ -18,6 +18,7 @@ export type VariantView = {
   sellable: boolean;
   available: number;
   images: Variant["images"];
+  render: Variant["render"];
 };
 
 export function variantView(v: Variant, stock = stockLevels()): VariantView {
@@ -35,6 +36,7 @@ export function variantView(v: Variant, stock = stockLevels()): VariantView {
     sellable: s.sellable,
     available: s.sellable ? (stock[v.sku]?.available ?? 0) : 0,
     images: v.images,
+    render: v.render,
   };
 }
 
@@ -112,5 +114,40 @@ export function designViews(deviceId: string) {
     };
   });
 }
+
+export type GroupStatus = "in-stock" | "sold-out" | "coming-soon" | "in-development";
+
+/** One card per model × design, for the shop grid and home. In-stock first. */
+export function productGroups() {
+  const views = allVariantViews();
+  const groups = devices.flatMap((d) =>
+    designsForDevice(d.id).map((design) => {
+      const vs = views.filter((v) => v.device === d.id && v.design === design.id);
+      const sellable = vs.filter((v) => v.sellable);
+      const inStock = sellable.some((v) => v.available > 0);
+      const prices = vs.map((v) => v.price).filter((p): p is number => p != null);
+      const status: GroupStatus = inStock
+        ? "in-stock"
+        : sellable.length
+          ? "sold-out"
+          : design.stage === "concept"
+            ? "in-development"
+            : "coming-soon";
+      const lead = vs.find((v) => v.sellable && v.available > 0) ?? vs.find((v) => v.render) ?? vs[0];
+      return {
+        device: d,
+        design,
+        variants: [lead, ...vs.filter((v) => v !== lead)],
+        status,
+        fromPrice: prices.length ? Math.min(...prices) : null,
+        testPrice: vs.some((v) => v.testPrice && v.price != null),
+        href: `/shop/${d.id}/${design.id}?colorway=${lead.colorway}`,
+      };
+    }),
+  );
+  const rank: Record<GroupStatus, number> = { "in-stock": 0, "sold-out": 1, "coming-soon": 2, "in-development": 3 };
+  return groups.sort((a, b) => rank[a.status] - rank[b.status]);
+}
+export type ProductGroup = ReturnType<typeof productGroups>[number];
 
 export const designName = (id: string) => getDesign(id)?.name ?? id;

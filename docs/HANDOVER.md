@@ -125,3 +125,19 @@ See `.env.example`. Required in production: `SITE_URL` (https), `DATABASE_PATH`,
 
 - Research (through search; direct fetches were blocked here, and Sony’s domains refuse automated access). dbrand: device first, design in the URL, plain statements of what a skin covers and how it works with cases. Bellroy: a consistent set of close-ups, each captioned with the detail it shows. Sony product pages (from familiarity, not re-checked): restraint, one idea per section, hardware shown large.
 - The visual system: warm off-white, near-black ink, a stone “stage” for product imagery, Redstone red only for the brand mark, focus and the Xperia’s red-marked detail. Geist type. The Xperia outlines are your own drawings from XperiVerdict, so camera geometry is accurate per generation.
+
+## December 2026 redesign: renders, Glow edition, USD
+
+- **Look:** dark, product-first design system in `src/app/globals.css`. Product cards (`product-card.tsx`), model filter chips on /shop, scroll reveals (`reveal.tsx`).
+- **Renders:** `PhoneRender` (client) draws an SVG phone, lays the real artwork from the printable PDFs over it as a skin, adds gloss, and tilts with the pointer. Every image is labelled as a render.
+  - Regenerate the skin layers with `python3 scripts/make-skins.py` (needs Pillow and `pdftoppm`; about 45 s). It writes `public/renders/<model>/*.webp` and `src/config/render-data.json`.
+- **Glow in the dark special edition:** one SKU per model (`RI-<model>-GLW`) at a confirmed $14.99. A "Lights off" switch on the home page and the Glow product page shows the night glow. That glow is an illustration; real glow depends on light exposure.
+- **In stock:** Xperia 1 IV, 1 VI and 1 VIII (`IN_STOCK_MODELS` in `src/config/catalog.ts`).
+  - For those models, purchase is open and fit and production are marked verified, on the strength of "in stock". Confirm this is true before going live.
+  - 1 V and 1 VII Glow show "Coming soon" with an interest form.
+- **Currency:** USD (`store.currency`). Check that your Peach Payments account settles USD before going live; this is unverified.
+- **Still to decide:**
+  - Teardown has no confirmed price, so it is not sellable in production. Test mode shows a $12.99 placeholder. Set the price in the catalogue or admin.
+  - Xperia 1 VI Red has no artwork. It shows as "Coming soon".
+  - Xperia 1 VIII camera: the PDF artwork shows a square camera block, while the reference geometry suggests a tall pill. The renders follow the artwork and draw no lenses. Check this against a real phone.
+  - `public/products/xperia-1-vi/*` (the old flat images) is now unused and can be removed.

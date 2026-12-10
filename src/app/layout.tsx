@@ -6,6 +6,7 @@ import { store } from "@/config/store";
 import { CartProvider } from "@/components/cart";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { Reveal } from "@/components/reveal";
 import { isTestEnv, paymentsMode, siteUrl, deployEnv } from "@/lib/env";
 import { STATIC_PREVIEW } from "@/lib/base";
 import "./globals.css";
@@ -15,12 +16,12 @@ export const metadata: Metadata = {
   title: { default: "Redstoneinvente — Precision-cut vinyl skins for Sony Xperia", template: "%s · Redstoneinvente" },
   description: store.description,
   applicationName: "Redstoneinvente",
-  openGraph: { siteName: "Redstoneinvente", type: "website", locale: "en_MU" },
+  openGraph: { siteName: "Redstoneinvente", type: "website", locale: "en_US" },
   twitter: { card: "summary_large_image" },
   robots: isTestEnv() ? { index: false, follow: false } : undefined,
 };
 
-export const viewport: Viewport = { themeColor: "#e6e3dc", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#0a0a0b", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Evaluate stock, environment and launch gates per request, never at build time.
@@ -41,6 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Header />
           <main id="main">{children}</main>
           <Footer />
+          <Reveal />
         </CartProvider>
       </body>
     </html>

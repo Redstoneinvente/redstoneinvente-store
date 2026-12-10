@@ -19,7 +19,7 @@ const customer = {
   address: { line1: "1 Test Street", city: "Port Louis", country: "MU" },
 };
 const DARK = "RI-X1VI-TDN-DRK";
-const RED = "RI-X1VI-TDN-RED";
+const RED = "RI-X1VIII-TDN-DRK"; // a sellable variant held at zero stock
 
 function pay(ref: string, action: "approve" | "decline" | "cancel", n = 1) {
   const o = getOrder(ref)!;
@@ -135,7 +135,7 @@ describe("orders", () => {
     // attempt 1 sends a late decline
     const o = getOrder(r.ref)!;
     const tx = `${r.ref.replace("-", "")}A1`;
-    const raw = simulatorResult(tx, `x_${tx}`, o.total_minor, "MUR", "decline");
+    const raw = simulatorResult(tx, `x_${tx}`, o.total_minor, "USD", "decline");
     applyPaymentResult("simulator", simulatorProvider().parseResult(raw)!, raw);
     expect(getOrder(r.ref)!.status).toBe("pending_payment");
   });
@@ -159,7 +159,7 @@ describe("orders", () => {
     const r = await placeOrder([{ sku: DARK, qty: 1 }], customer, "mu-standard");
     if (!r.ok) throw new Error(r.error);
     const tx = `${r.ref.replace("-", "")}A1`;
-    const raw = simulatorResult(tx, `simco_${tx}`, 100, "MUR", "approve");
+    const raw = simulatorResult(tx, `simco_${tx}`, 100, "USD", "approve");
     expect(simulatorProvider().parseResult({ ...raw, amount: "1.01" })).toBeNull();
     expect(applyPaymentResult("simulator", simulatorProvider().parseResult(raw)!, raw).status).toBe("needs_review");
     expect(stockLevels()[DARK].reserved).toBe(0);

@@ -17,7 +17,7 @@ export function Footer() {
           <div>
             <h2>Shop</h2>
             <ul>
-              <li><Link href="/shop/xperia-1-vi">Xperia 1 VI skins</Link></li>
+              <li><Link href="/shop/xperia-1-vi/glow">Glow special edition</Link></li>
               <li><Link href="/shop">All Xperia models</Link></li>
               <li><Link href="/printables">Free printables</Link></li>
             </ul>
@@ -43,7 +43,7 @@ export function Footer() {
         </div>
         <div className="legal">
           <p>{store.legal.trademark}</p>
-          <p>© {new Date().getFullYear()} Redstoneinvente. Prices in Mauritian rupees (MUR).</p>
+          <p>© {new Date().getFullYear()} Redstoneinvente. Prices in US dollars.</p>
         </div>
       </div>
     </footer>

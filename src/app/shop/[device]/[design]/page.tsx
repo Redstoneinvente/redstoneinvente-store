@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { devices } from "@/config/catalog";
+import renderData from "@/config/render-data.json";
 import { shippingZones } from "@/config/shipping";
 import { installGuide, store } from "@/config/store";
 import { AddToCart } from "@/components/add-to-cart";
@@ -10,13 +10,16 @@ import { ColorwayPicker } from "@/components/colorway-picker";
 import { DeviceArt } from "@/components/device-art";
 import { FactList, FactText } from "@/components/fact";
 import { InterestForm } from "@/components/interest-form";
+import { LightsSwitch } from "@/components/lights-switch";
+import { PhoneRender } from "@/components/phone-render";
+import { ProductCard } from "@/components/product-card";
 import { factsFor, getDesign, getDevice, variantsFor } from "@/lib/catalog";
 import { isProduction } from "@/lib/env";
 import { visible } from "@/lib/fact";
 import { formatMoney } from "@/lib/money";
-import { variantView, type VariantView } from "@/lib/storefront";
-import { withBase } from "@/lib/base";
+import { productGroups, variantView, type VariantView } from "@/lib/storefront";
 import { stockLevels } from "@/lib/inventory";
+import { withBase } from "@/lib/base";
 
 type P = PageProps<"/shop/[device]/[design]">;
 
@@ -39,7 +42,7 @@ export async function generateMetadata(props: P): Promise<Metadata> {
   const r = await resolve(props);
   if (!r) return {};
   const { device, design, selected } = r;
-  const title = `${design.name} skin for ${device.name} — ${selected.colorwayName}`;
+  const title = `${design.name} skin for ${device.name}${selected.colorway !== "glow" ? ` — ${selected.colorwayName}` : ""}`;
   const description = `${design.summary} Cut for the ${device.name} only.${selected.sellable && selected.price != null && !selected.testPrice ? ` ${formatMoney(selected.price)}.` : ""}`;
   return {
     title,
@@ -59,169 +62,208 @@ export default async function ProductPage(props: P) {
   const coverage = visible(facts.coverage);
   const zones = shippingZones.filter((z) => z.enabled || !isProduction());
   const path = `/shop/${device.id}/${design.id}`;
+  const glow = design.id === "glow";
+  const hasCamera = !!(renderData as Record<string, { camera: unknown }>)[device.id]?.camera;
+  const more = productGroups().filter((g) => !(g.device.id === device.id && g.design.id === design.id) && (g.device.id === device.id || g.design.id === design.id)).slice(0, 4);
 
   const bits = (v: VariantView) => {
     const priceText = v.price != null ? formatMoney(v.price) : "Price to be announced";
     const availability = !v.sellable
-      ? { text: design.stage === "concept" ? "In development — not yet for sale" : "Not on sale yet", cls: "tag-wait" }
+      ? { text: design.stage === "concept" ? "In development" : "Coming soon", cls: "tag-wait" }
       : v.available === 0
         ? { text: "Out of stock", cls: "tag-red" }
         : v.available <= 5
           ? { text: `In stock — ${v.available} left`, cls: "tag-ok" }
           : { text: "In stock", cls: "tag-ok" };
-    const hasImages = v.images.length > 0;
-    const gallery = hasImages
-      ? v.images.map((img, i) => ({
-          key: img.src,
-          node: <Image src={withBase(img.src)} alt={img.alt} width={img.width} height={img.height} priority={i === 0 && v.sku === selected.sku} sizes="(min-width: 960px) 58vw, 86vw" className={i === 0 ? "phone art" : "art"} />,
-          caption: img.caption ?? img.alt,
-          kind: img.kind === "render" ? "Render" : img.kind === "flat" ? "Artwork" : "Photo",
-        }))
-      : [
-          { key: "rear", node: <DeviceArt device={device.art} mode="render" tone={v.tone} className="phone" title={`${device.name} with ${v.colorwayName} skin, illustration`} />, caption: `Full rear · ${v.colorwayName}`, kind: "Illustration" },
-          { key: "cam", node: <DeviceArt device={device.art} mode="render" tone={v.tone} crop="camera" title={`${device.name} camera module area, illustration`} />, caption: "Camera module area", kind: "Illustration" },
-        ];
-    if (coverage)
-      gallery.push({ key: "cov", node: <DeviceArt device={device.art} mode="coverage" title={`${device.name} outline with covered area hatched`} />, caption: "Covered area (hatched)", kind: coverage.isDraft ? "Diagram · draft" : "Diagram" });
-    const label = `${design.name} — ${v.colorwayName}, for ${device.short}`;
-    return { priceText, availability, gallery, hasImages, label };
+    const name = `${device.short}, ${design.name}${v.colorway !== "glow" ? ` ${v.colorwayName}` : ""}`;
+    const slides: { key: string; node: React.ReactNode; caption: string; kind: string; crop?: boolean }[] = [];
+    if (v.render) {
+      slides.push({ key: "r", node: <div className="render-hold lit"><PhoneRender device={device.id} skin={v.render.skin} night={v.render.night} interactive priority={v.sku === selected.sku} label={`${name}, render`} /></div>, caption: glow ? "Full rear · flip the lights" : `Full rear · ${v.colorwayName}`, kind: "Render" });
+      if (hasCamera)
+        slides.push({ key: "c", node: <PhoneRender device={device.id} skin={v.render.skin} night={v.render.night} crop="camera" label={`${name}, camera module area, render`} />, caption: "Camera cutout", kind: "Render", crop: true });
+      if (!glow)
+        // eslint-disable-next-line @next/next/no-img-element
+        slides.push({ key: "a", node: <img src={withBase(v.render.skin)} alt={`${name} artwork, flat`} className="art" loading="lazy" />, caption: "The artwork, flat", kind: "Artwork" });
+    } else {
+      slides.push({ key: "rear", node: <DeviceArt device={device.art} mode="render" tone={v.tone} className="phone" title={`${device.name} with ${v.colorwayName} skin, illustration`} />, caption: `Full rear · ${v.colorwayName}`, kind: "Illustration" });
+      slides.push({ key: "cam", node: <DeviceArt device={device.art} mode="render" tone={v.tone} crop="camera" title={`${device.name} camera module area, illustration`} />, caption: "Camera module area", kind: "Illustration" });
+    }
+    return { priceText, availability, slides, label: `${design.name} — ${v.colorwayName}, for ${device.short}` };
   };
   const all = views.map((v) => ({ v, ...bits(v) }));
   const hide = (v: VariantView) => v.sku !== selected.sku;
 
   return (
-    <div className="wrap">
-      <nav aria-label="Breadcrumb" className="small muted" style={{ paddingTop: 20 }}>
-        <Link href="/shop">Shop</Link> / <Link href={`/shop/${device.id}`}>{device.short}</Link> / {design.name}
-      </nav>
-      <div className="pdp pdp-root">
-        <section className="pdp-head stack" aria-labelledby="pdp-title">
-          <div className="stack-s">
-              <h1 id="pdp-title" style={{ fontSize: "clamp(32px, 3.6vw, 46px)" }}>
+    <div className="pdp-root" data-lights={glow ? "on" : undefined}>
+      <div className="wrap">
+        <nav aria-label="Breadcrumb" className="crumbs">
+          <Link href="/shop">Shop</Link><span aria-hidden="true">/</span>
+          <Link href={`/shop/${device.id}`}>{device.short}</Link><span aria-hidden="true">/</span>
+          <span>{design.name}</span>
+        </nav>
+        <div className="pdp">
+          <section className="pdp-head stack" aria-labelledby="pdp-title">
+            <div className="stack-s">
+              <span className={`eyebrow${glow ? " glow" : ""}`}>{design.edition ?? "Vinyl skin"} · {device.short}</span>
+              <h1 id="pdp-title">
                 {design.name} skin for {device.short}
               </h1>
               <p className="muted">{design.summary}</p>
             </div>
-
+            {all.map(({ v, priceText, availability }) => (
+              <div key={v.sku} data-v={v.sku} hidden={hide(v)} style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                <span className="price">{v.price != null && (v.sellable || !v.testPrice) ? priceText : availability.text}</span>
+                {v.testPrice && v.sellable && <span className="small muted">test price</span>}
+                {(v.sellable || v.price != null) && <span className={`tag ${availability.cls}`}>{availability.text}</span>}
+              </div>
+            ))}
             <div className="fitbox">
-              <strong>Fits: {device.name}</strong>
+              <strong>Fits {device.name}</strong>
               <span className="small">Not for {notFor.join(" or ")} or other models. <Link href="/support#fit">Check your model</Link></span>
             </div>
-          {all.map(({ v, priceText, availability }) => (
-            <div key={v.sku} data-v={v.sku} hidden={hide(v)} style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
-              <span className="price">{v.sellable ? priceText : availability.text}</span>
-              {v.testPrice && v.sellable && <span className="small muted">test price</span>}
-              {v.sellable && <span className={`tag ${availability.cls}`}>{availability.text}</span>}
-            </div>
-          ))}
-        </section>
-        <section aria-label="Images" className="gallery">
-          {all.map(({ v, gallery, hasImages }) => (
-            <div key={v.sku} data-v={v.sku} hidden={hide(v)} className="gallery-set">
-              <div className="gallery-scroll" tabIndex={0} role="group" aria-label={`${v.colorwayName}: ${gallery.length} images, scroll sideways for more`}>
-                {gallery.map((g) => (
-                  <figure key={g.key} className={`stage gallery-main${v.colorway === "dark" ? " stage-dark" : ""}`} style={{ margin: 0 }}>
-                    {g.node}
-                    <figcaption className="gallery-cap">
-                      <span>{g.caption}</span>
-                      <span>{g.kind}</span>
-                    </figcaption>
-                  </figure>
-                ))}
-              </div>
-              <p className="small muted">
-                {hasImages
-                  ? "Shown: the flat artwork from the design file. Photos of the finished vinyl skin will follow."
-                  : `Illustrations show the ${device.short} outline and colourway tone, not the printed artwork.`}
-              </p>
-            </div>
-          ))}
-        </section>
+          </section>
 
-        <section className="pdp-buy stack-l" aria-label="Choose and buy">
-          <ColorwayPicker
-            path={path}
-            initial={selected.sku}
-            options={views.map((v) => ({ sku: v.sku, colorway: v.colorway, name: v.colorwayName, tone: v.tone, note: v.sellable && v.available === 0 ? "sold out" : undefined }))}
-          />
-
-          <fieldset className="choices">
-            <legend>Phone model</legend>
-            <span className="choice" aria-current="true"><span>{device.name}</span></span>
-            <Link href="/shop" className="choice">Different model</Link>
-          </fieldset>
-
-          {all.map(({ v, priceText, label }) => (
-            <div key={v.sku} data-v={v.sku} hidden={hide(v)}>
-              {v.sellable && v.available > 0 ? (
-                <AddToCart sku={v.sku} available={v.available} label={label} priceText={priceText} max={store.maxQtyPerLine} />
-              ) : (
-                <div className="panel stack">
-                  <h2 style={{ fontSize: 20 }}>{v.sellable ? "Sold out for now" : `Get one email when the ${design.name} skin is available`}</h2>
-                  <InterestForm device={device.id} design={design.id} deviceName={device.short} />
+          <section aria-label="Images" className="gallery" data-tilt-zone>
+            {all.map(({ v, slides }) => (
+              <div key={v.sku} data-v={v.sku} hidden={hide(v)} className="gallery-set">
+                <div className="gallery-scroll" tabIndex={0} role="group" aria-label={`${v.colorwayName}: ${slides.length} images, scroll sideways for more`}>
+                  {slides.map((g) => (
+                    <figure key={g.key} className={`gallery-main${glow ? " stage-glow" : ""}${g.crop ? " crop-slide" : ""}`} style={{ margin: 0 }}>
+                      {g.node}
+                      <figcaption className="gallery-cap">
+                        <span>{g.caption}</span>
+                        <span>{g.kind}</span>
+                      </figcaption>
+                    </figure>
+                  ))}
                 </div>
-              )}
-            </div>
-          ))}
+                <p className="small muted">
+                  {v.render
+                    ? glow
+                      ? "Renders of the Glow skin on the phone. Real glow depends on light exposure."
+                      : "Renders made from the actual artwork. Photos of the finished vinyl will follow."
+                    : `Illustration of the ${device.short} outline in this colourway. Artwork coming.`}
+                </p>
+              </div>
+            ))}
+          </section>
 
-          <dl className="spec">
-            <div><dt>In the box</dt><dd><FactList fact={facts.contents} fallback="Being confirmed." /></dd></div>
-            <div><dt>Not included</dt><dd>The phone and any case.</dd></div>
-            <div><dt>Ships from</dt><dd>{store.origin.label}. Costs shown at checkout before you pay. <Link href="/policies/shipping">Shipping</Link></dd></div>
-            <div><dt>SKU</dt><dd className="mono">{all.map(({ v }) => <span key={v.sku} data-v={v.sku} hidden={hide(v)}>{v.sku}</span>)}</dd></div>
-          </dl>
-        </section>
+          <section className="pdp-buy stack-l" aria-label="Choose and buy">
+            {glow ? (
+              <fieldset className="choices colorways">
+                <legend>Preview</legend>
+                <LightsSwitch hint="The render now shows the glow" />
+              </fieldset>
+            ) : views.length > 1 ? (
+              <ColorwayPicker
+                path={path}
+                initial={selected.sku}
+                options={views.map((v) => ({ sku: v.sku, colorway: v.colorway, name: v.colorwayName, tone: v.tone, note: v.sellable && v.available === 0 ? "sold out" : !v.sellable ? "soon" : undefined }))}
+              />
+            ) : null}
+
+            <fieldset className="choices">
+              <legend>Phone model</legend>
+              <span className="choice" aria-current="true"><span>{device.name}</span></span>
+              <Link href="/shop" className="choice">Different model</Link>
+            </fieldset>
+
+            {all.map(({ v, priceText, label }) => (
+              <div key={v.sku} data-v={v.sku} hidden={hide(v)}>
+                {v.sellable && v.available > 0 ? (
+                  <AddToCart sku={v.sku} available={v.available} label={label} priceText={priceText} max={store.maxQtyPerLine} />
+                ) : (
+                  <div className="panel stack">
+                    <h2 style={{ fontSize: 22, letterSpacing: "-0.02em" }}>
+                      {v.sellable ? "Sold out for now" : `Get one email when it’s available`}
+                    </h2>
+                    <p className="small muted">One email when this {design.name} skin for the {device.short} can be ordered. Nothing else.</p>
+                    <InterestForm device={device.id} design={design.id} deviceName={device.short} />
+                  </div>
+                )}
+              </div>
+            ))}
+
+            <ul className="assure">
+              <li>Cut for the {device.name} only</li>
+              <li>Ships from {store.origin.label}. Costs shown before you pay</li>
+              {device.printable && <li><span>Prefer paper? <Link href={`/printables#${device.id}`}>Free printable version</Link></span></li>}
+            </ul>
+
+            <dl className="spec">
+              <div><dt>In the box</dt><dd><FactList fact={facts.contents} fallback="Being confirmed." /></dd></div>
+              <div><dt>Not included</dt><dd>The phone and any case.</dd></div>
+              <div><dt>SKU</dt><dd className="mono">{all.map(({ v }) => <span key={v.sku} data-v={v.sku} hidden={hide(v)}>{v.sku}</span>)}</dd></div>
+            </dl>
+          </section>
+        </div>
       </div>
 
-      <section className="band-tight" aria-labelledby="details" style={{ borderTop: "1px solid var(--rule)", paddingBottom: 96 }}>
-        <h2 id="details" className="sr-only">Details</h2>
-        <div className="facts">
-          <div className="fact">
-            <h3>The design</h3>
-            <p>{design.description}</p>
-          </div>
-          <div className="fact">
-            <h3>What it covers</h3>
-            <div className="coverage">
-              {coverage ? <DeviceArt device={device.art} mode="coverage" title={`${device.name} outline with covered area hatched`} /> : <DeviceArt device={device.art} mode="line" />}
-              <FactList fact={facts.coverage} fallback="Exact coverage is being confirmed against the final cut." />
-            </div>
-          </div>
-          {visible(facts.material) && (
+      <section className="band-tight" aria-labelledby="details" style={{ borderTop: "1px solid var(--rule)" }}>
+        <div className="wrap">
+          <h2 id="details" style={{ fontSize: "clamp(28px,3vw,40px)", marginBottom: 24 }}>The details.</h2>
+          <div className="facts">
             <div className="fact">
-              <h3>Material and finish</h3>
-              <FactList fact={facts.material} fallback="" />
+              <h3>The design</h3>
+              <p>{design.description}</p>
             </div>
-          )}
-          <div className="fact">
-            <h3>Cases</h3>
-            <p><FactText fact={facts.caseCompatibility} fallback="Case compatibility hasn’t been confirmed yet. If you use a case, ask us before ordering." /></p>
-          </div>
-          <div className="fact">
-            <h3>Shipping</h3>
-            <ul>
-              {zones.map((z) => (
-                <li key={z.id}>
-                  {z.name}:{" "}
-                  {z.rates.map((r) => {
-                    const e = visible(r.estimate);
-                    return <span key={r.id}>{r.label}{e ? `, ${e.value}` : ""}{e?.isDraft ? " (draft)" : ""}</span>;
-                  })}
-                </li>
-              ))}
-            </ul>
-            <p className="small muted" style={{ marginTop: 8 }}>Exact charges for your address are shown in the cart before payment.</p>
-          </div>
-          <div className="fact">
-            <h3>Installing it</h3>
-            {install ? (
-              <p>{install.value.length} short steps, starting with the camera cutout. <Link href="/install">Read the guide</Link></p>
-            ) : (
-              <p className="pending">The installation guide is being finalised.</p>
+            <div className="fact">
+              <h3>What it covers</h3>
+              <div className="coverage">
+                {coverage ? <DeviceArt device={device.art} mode="coverage" title={`${device.name} outline with covered area hatched`} /> : <DeviceArt device={device.art} mode="line" />}
+                <FactList fact={facts.coverage} fallback="Exact coverage is being confirmed against the final cut." />
+              </div>
+            </div>
+            {visible(facts.material) && (
+              <div className="fact">
+                <h3>Material and finish</h3>
+                <FactList fact={facts.material} fallback="" />
+              </div>
             )}
+            <div className="fact">
+              <h3>Cases</h3>
+              <p><FactText fact={facts.caseCompatibility} fallback="Case compatibility hasn’t been confirmed yet. If you use a case, ask us before ordering." /></p>
+            </div>
+            <div className="fact">
+              <h3>Shipping</h3>
+              <ul>
+                {zones.map((z) => (
+                  <li key={z.id}>
+                    {z.name}:{" "}
+                    {z.rates.map((r) => {
+                      const e = visible(r.estimate);
+                      return <span key={r.id}>{r.label}{e ? `, ${e.value}` : ""}{e?.isDraft ? " (draft)" : ""}</span>;
+                    })}
+                  </li>
+                ))}
+              </ul>
+              <p className="small muted" style={{ marginTop: 8 }}>Exact charges for your address are shown in the cart before payment.</p>
+            </div>
+            <div className="fact">
+              <h3>Installing it</h3>
+              {install ? (
+                <p>{install.value.length} short steps, starting with the camera cutout. <Link href="/install">Read the guide</Link></p>
+              ) : (
+                <p className="pending">The installation guide is being finalised.</p>
+              )}
+            </div>
           </div>
         </div>
       </section>
+
+      {more.length > 0 && (
+        <section className="band-tight" aria-labelledby="more" style={{ paddingBottom: 112 }}>
+          <div className="wrap">
+            <div className="section-head">
+              <h2 id="more" style={{ fontSize: "clamp(28px,3vw,40px)" }}>You might also like.</h2>
+              <Link className="link-arrow" href="/shop">All skins</Link>
+            </div>
+            <div className="cards">
+              {more.map((g) => <ProductCard key={`${g.device.id}/${g.design.id}`} g={g} />)}
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

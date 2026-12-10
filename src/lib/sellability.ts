@@ -30,8 +30,10 @@ export function productionBlockers(v: Variant): string[] {
 /**
  * Whether a variant may be sold in the current environment (ignoring stock).
  * Production: every blocker must be cleared.
- * Local/staging: anything not marked "concept" can be bought with a test price,
- * so the full checkout can be exercised before final details exist.
+ * Local/staging: anything switched to purchase "available" (and not a concept)
+ * can be bought, with a test price if none is confirmed, so checkout can be
+ * exercised before final details exist. Fit, production and image flags are
+ * not enforced there.
  */
 export function sellability(v: Variant): Sellability {
   const blockers = productionBlockers(v);
@@ -45,9 +47,10 @@ export function sellability(v: Variant): Sellability {
     };
   }
   const concept = getDesign(v.design)?.stage === "concept";
-  const price = v.price?.value ?? TEST_MODE_PRICE_MINOR;
+  const on = !concept && v.purchase === "available";
+  const price = v.price?.value ?? (on ? TEST_MODE_PRICE_MINOR : null);
   return {
-    sellable: !concept,
+    sellable: on,
     price: concept ? null : price,
     testPrice: !v.price?.confirmed,
     blockers,

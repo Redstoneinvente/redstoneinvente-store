@@ -9,9 +9,9 @@ export const store = {
   tagline: "Precision-cut vinyl skins for Sony Xperia.",
   description:
     "Redstoneinvente makes precision-cut vinyl skins for Sony Xperia phones, designed around each model’s rear silhouette and camera module. Free printable paper skins too.",
-  currency: "MUR" as const,
+  currency: "USD" as const,
   /** Locale used to format prices. */
-  locale: "en-MU",
+  locale: "en-US",
   origin: { country: "MU", label: "Mauritius" },
   contactEmail: () => process.env.CONTACT_EMAIL || null,
   /** Public link to the original Reddit post(s), shown on About. Optional. */
@@ -77,7 +77,7 @@ export const policies: Record<PolicyId, { title: string; body: Fact<string[]> }>
     title: "Terms of sale",
     body: draft([
       "Your purchase is for the skin and any items explicitly listed in the package contents. Phones and cases are not included.",
-      "Prices are shown in Mauritian rupees (MUR).",
+      "Prices are shown in US dollars (USD).",
     ]),
   },
 };

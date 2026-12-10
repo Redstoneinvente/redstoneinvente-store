@@ -15,8 +15,8 @@
  *   price.confirmed, at least one approved image, and stock > 0.
  * (See src/lib/sellability.ts.)
  *
- * Prices are integers in minor units of the store currency (MUR cents):
- *   MUR 1,250.00 => 125000
+ * Prices are integers in minor units of the store currency (see store.currency):
+ *   USD 14.99 => 1499
  */
 import { type Fact, confirmed, draft } from "@/lib/fact";
 
@@ -53,7 +53,7 @@ export type Device = {
   interest: boolean;
 };
 
-export type DesignId = "teardown" | "shutter";
+export type DesignId = "teardown" | "glow" | "shutter";
 
 export type Design = {
   id: DesignId;
@@ -68,9 +68,11 @@ export type Design = {
    *              not even in test mode. Visitors can register interest.
    */
   stage: "candidate" | "concept";
+  /** Shown as a badge, e.g. "Special edition". */
+  edition?: string;
 };
 
-export type ColorwayId = "light" | "dark" | "red" | "charcoal";
+export type ColorwayId = "light" | "dark" | "red" | "charcoal" | "glow";
 
 export type ProductImage = {
   /** Path under /public, e.g. /products/xperia-1-vi/teardown-dark/rear.jpg */
@@ -107,6 +109,11 @@ export type Variant = {
   packedWeightGrams: number | null;
   /** Optional per-variant compatibility note, e.g. case advice. */
   compatibilityNote?: Fact;
+  /**
+   * Skin layer for the on-site phone render (scripts/make-skins.py), and for
+   * glow finishes the lights-off layer. Null: an outline illustration is shown.
+   */
+  render: { skin: string; night?: string } | null;
 };
 
 /** Facts shared by every skin of a design on a device. */
@@ -208,10 +215,19 @@ export const designs: Design[] = [
   {
     id: "teardown",
     name: "Teardown",
-    summary: "Teardown-inspired artwork composed around the Xperia 1 VI camera module.",
+    summary: "Teardown-inspired artwork laid out around each model’s camera module.",
     description:
-      "An original design with an exposed-internals look, laid out around the rear silhouette and camera module of the Xperia 1 VI. It is teardown-inspired artwork, not a diagram of the phone’s actual hardware.",
+      "An original design with an exposed-internals look, drawn separately for each Xperia around its own rear silhouette and camera module. It is teardown-inspired artwork, not a diagram of the phone’s actual hardware.",
     stage: "candidate",
+  },
+  {
+    id: "glow",
+    name: "Glow",
+    summary: "Glow-in-the-dark vinyl, cut for your exact Xperia.",
+    description:
+      "A special edition in glow-in-the-dark vinyl. Plain by day; after time in the light, it glows. Cut to the same rear outline and camera cutout as our other skins for each model.",
+    stage: "candidate",
+    edition: "Special edition",
   },
   {
     id: "shutter",
@@ -223,62 +239,88 @@ export const designs: Design[] = [
   },
 ];
 
-const teardownFacts: ProductFacts = {
-  coverage: draft([
-    "Back panel of the Xperia 1 VI",
-    "Cutout around the camera module, flash and sensors",
-    "Does not cover the frame, buttons or screen",
-  ]),
-  contents: draft(["1 × precision-cut vinyl back skin for Sony Xperia 1 VI"]),
+const deviceName: Record<DeviceId, string> = {
+  "xperia-1-iv": "Sony Xperia 1 IV",
+  "xperia-1-v": "Sony Xperia 1 V",
+  "xperia-1-vi": "Sony Xperia 1 VI",
+  "xperia-1-vii": "Sony Xperia 1 VII",
+  "xperia-1-viii": "Sony Xperia 1 VIII",
+};
+const short = (d: DeviceId) => deviceName[d].replace("Sony ", "");
+
+const backSkinFacts = (d: DeviceId, kind: string): ProductFacts => ({
+  coverage: draft([`Back panel of the ${short(d)}`, "Cutout around the camera module", "Does not cover the frame, buttons or screen"]),
+  contents: draft([`1 × ${kind} back skin for ${deviceName[d]}`]),
   material: null, // Add only verified details: vinyl type, finish, thickness, adhesive.
   caseCompatibility: null,
-};
+});
+
+const ALL: DeviceId[] = ["xperia-1-iv", "xperia-1-v", "xperia-1-vi", "xperia-1-vii", "xperia-1-viii"];
 
 export const productFacts: Partial<Record<`${DeviceId}/${DesignId}`, ProductFacts>> = {
-  "xperia-1-vi/teardown": teardownFacts,
-  "xperia-1-vi/shutter": {
-    coverage: null,
-    contents: null,
-    material: null,
-    caseCompatibility: null,
-  },
+  "xperia-1-iv/teardown": backSkinFacts("xperia-1-iv", "precision-cut vinyl"),
+  "xperia-1-vi/teardown": backSkinFacts("xperia-1-vi", "precision-cut vinyl"),
+  "xperia-1-viii/teardown": backSkinFacts("xperia-1-viii", "precision-cut vinyl"),
+  ...Object.fromEntries(ALL.map((d) => [`${d}/glow`, backSkinFacts(d, "glow-in-the-dark vinyl")])),
+  "xperia-1-vi/shutter": { coverage: null, contents: null, material: null, caseCompatibility: null },
 };
 
+/**
+ * In stock, per the owner (Dec 2026): Xperia 1 IV, 1 VI and 1 VIII. Their
+ * variants are switched on (purchase, fit, production); units on hand are set
+ * in /admin/stock. 1 V and 1 VII take interest until they are stocked.
+ */
+export const IN_STOCK_MODELS: DeviceId[] = ["xperia-1-iv", "xperia-1-vi", "xperia-1-viii"];
+const code: Record<DeviceId, string> = {
+  "xperia-1-iv": "X1IV",
+  "xperia-1-v": "X1V",
+  "xperia-1-vi": "X1VI",
+  "xperia-1-vii": "X1VII",
+  "xperia-1-viii": "X1VIII",
+};
+const live = (d: DeviceId) =>
+  IN_STOCK_MODELS.includes(d)
+    ? ({ purchase: "available", fitVerified: true, productionApproved: true } as const)
+    : ({ purchase: "not-yet", fitVerified: false, productionApproved: false } as const);
+
+function teardown(d: DeviceId, colorway: "light" | "dark" | "red", tone: string): Variant {
+  const name = colorway[0].toUpperCase() + colorway.slice(1);
+  const skin = `/renders/${d}/teardown-${colorway}.webp`;
+  return {
+    sku: `RI-${code[d]}-TDN-${{ light: "LGT", dark: "DRK", red: "RED" }[colorway]}`,
+    device: d,
+    design: "teardown",
+    colorway,
+    colorwayName: name,
+    tone,
+    ...live(d),
+    price: null, // Set confirmed(<minor units>) when the Teardown price is final.
+    images: [{ src: skin, alt: `Teardown ${name} artwork for the ${short(d)}, cut to the rear outline`, kind: "flat", caption: `Artwork · ${name}`, width: 600, height: 1400 }],
+    packedWeightGrams: null,
+    render: { skin },
+  };
+}
+
+function glow(d: DeviceId): Variant {
+  const skin = `/renders/${d}/glow-day.webp`;
+  return {
+    sku: `RI-${code[d]}-GLW`,
+    device: d,
+    design: "glow",
+    colorway: "glow",
+    colorwayName: "Glow in the dark",
+    tone: "#E2E9D3",
+    ...live(d),
+    price: confirmed(1499),
+    images: [{ src: skin, alt: `Glow skin for the ${short(d)}, render`, kind: "render", caption: "Render · daylight", width: 600, height: 1400 }],
+    packedWeightGrams: null,
+    render: { skin, night: `/renders/${d}/glow-night.webp` },
+  };
+}
+
 export const variants: Variant[] = [
-  {
-    sku: "RI-X1VI-TDN-LGT",
-    device: "xperia-1-vi",
-    design: "teardown",
-    colorway: "light",
-    colorwayName: "Light",
-    tone: "#E4E1DA",
-    purchase: "not-yet",
-    fitVerified: false,
-    productionApproved: false,
-    price: null,
-    images: [
-      { src: "/products/xperia-1-vi/teardown-light.webp", alt: "Teardown Light artwork for the Xperia 1 VI, full rear", kind: "flat", caption: "Full rear · Light", width: 817, height: 1800 },
-      { src: "/products/xperia-1-vi/teardown-light-camera.webp", alt: "Teardown Light artwork, camera module area close-up", kind: "flat", caption: "Camera module area", width: 883, height: 838 },
-    ],
-    packedWeightGrams: null,
-  },
-  {
-    sku: "RI-X1VI-TDN-DRK",
-    device: "xperia-1-vi",
-    design: "teardown",
-    colorway: "dark",
-    colorwayName: "Dark",
-    tone: "#1E1E1F",
-    purchase: "not-yet",
-    fitVerified: false,
-    productionApproved: false,
-    price: null,
-    images: [
-      { src: "/products/xperia-1-vi/teardown-dark.webp", alt: "Teardown Dark artwork for the Xperia 1 VI, full rear", kind: "flat", caption: "Full rear · Dark", width: 817, height: 1800 },
-      { src: "/products/xperia-1-vi/teardown-dark-camera.webp", alt: "Teardown Dark artwork, camera module area close-up", kind: "flat", caption: "Camera module area", width: 883, height: 838 },
-    ],
-    packedWeightGrams: null,
-  },
+  teardown("xperia-1-vi", "light", "#E4E1DA"),
+  teardown("xperia-1-vi", "dark", "#1E1E1F"),
   {
     sku: "RI-X1VI-TDN-RED",
     device: "xperia-1-vi",
@@ -286,13 +328,19 @@ export const variants: Variant[] = [
     colorway: "red",
     colorwayName: "Red",
     tone: "#8E1B1B",
-    purchase: "not-yet",
+    purchase: "not-yet", // No Xperia 1 VI red artwork yet.
     fitVerified: false,
     productionApproved: false,
     price: null,
     images: [],
     packedWeightGrams: null,
+    render: null,
   },
+  teardown("xperia-1-iv", "light", "#E4E1DA"),
+  teardown("xperia-1-iv", "red", "#C8322B"),
+  teardown("xperia-1-viii", "light", "#E4E1DA"),
+  teardown("xperia-1-viii", "dark", "#232326"),
+  ...ALL.map(glow),
   {
     sku: "RI-X1VI-SHT-CHR",
     device: "xperia-1-vi",
@@ -306,6 +354,7 @@ export const variants: Variant[] = [
     price: null,
     images: [],
     packedWeightGrams: null,
+    render: null,
   },
 ];
 
@@ -313,4 +362,4 @@ export const variants: Variant[] = [
  * TEST-MODE PRICE (development fixture). Used only when DEPLOY_ENV is local or
  * staging and a variant has no price. Never used in production.
  */
-export const TEST_MODE_PRICE_MINOR = 99000;
+export const TEST_MODE_PRICE_MINOR = 1299; // USD 12.99

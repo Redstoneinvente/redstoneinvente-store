@@ -7,6 +7,7 @@ process.env.DATABASE_PATH = ":memory:";
 
 const { paymentsMode, isProduction } = await import("@/lib/env");
 const { sellability } = await import("@/lib/sellability");
+const { IN_STOCK_MODELS } = await import("@/config/catalog");
 const { visible, draft, confirmed } = await import("@/lib/fact");
 const { buildQuote, shippingCountries } = await import("@/lib/quote");
 const { checkoutOpen, launchChecks } = await import("@/lib/launch");
@@ -26,9 +27,16 @@ describe("production guards", () => {
   it("sells nothing until every variant check is cleared", () => {
     for (const v of variants) {
       const s = sellability(v);
-      expect(s.sellable).toBe(false);
-      expect(s.price).toBeNull();
+      const cleared =
+        v.purchase === "available" && v.fitVerified && v.productionApproved && !!v.price?.confirmed && v.images.length > 0;
+      expect(s.sellable).toBe(cleared);
+      expect(s.price).toBe(v.price?.confirmed ? v.price.value : null);
+      if (s.sellable) expect(IN_STOCK_MODELS).toContain(v.device);
     }
+    // Teardown has no confirmed price yet; 1 V and 1 VII are not stocked.
+    expect(variants.filter((v) => v.design === "teardown").some((v) => sellability(v).sellable)).toBe(false);
+    expect(sellability(variants.find((v) => v.sku === "RI-X1V-GLW")!).sellable).toBe(false);
+    expect(sellability(variants.find((v) => v.sku === "RI-X1VI-GLW")!)).toMatchObject({ sellable: true, price: 1499 });
     const ready = {
       ...variants[0],
       purchase: "available" as const,

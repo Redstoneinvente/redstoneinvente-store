@@ -20,6 +20,15 @@ const stock: Record<string, number> = {
   "RI-X1VI-TDN-LGT": 12,
   "RI-X1VI-TDN-DRK": 3,
   "RI-X1VI-TDN-RED": 0, // out of stock on purpose, to exercise that state
+  "RI-X1IV-TDN-LGT": 8,
+  "RI-X1IV-TDN-RED": 6,
+  "RI-X1VIII-TDN-LGT": 10,
+  "RI-X1VIII-TDN-DRK": 10,
+  "RI-X1IV-GLW": 15,
+  "RI-X1VI-GLW": 20,
+  "RI-X1VIII-GLW": 15,
+  "RI-X1V-GLW": 0,
+  "RI-X1VII-GLW": 0,
   "RI-X1VI-SHT-CHR": 0,
 };
 const up = db.prepare("INSERT INTO inventory (sku, on_hand, reserved) VALUES (?, ?, 0) ON CONFLICT(sku) DO UPDATE SET on_hand = excluded.on_hand, reserved = 0");

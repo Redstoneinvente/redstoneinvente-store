@@ -1,130 +1,187 @@
 import Link from "next/link";
-import { withBase } from "@/lib/base";
-import Image from "next/image";
-import { devices, variants } from "@/config/catalog";
-import { story } from "@/config/store";
+import { devices, IN_STOCK_MODELS, variants, type DeviceId } from "@/config/catalog";
+import { store, story } from "@/config/store";
 import { DeviceArt } from "@/components/device-art";
+import { LightsSwitch } from "@/components/lights-switch";
+import { PhoneRender } from "@/components/phone-render";
+import { ProductCard } from "@/components/product-card";
+import { withBase } from "@/lib/base";
 import { formatMoney } from "@/lib/money";
-import { allDeviceViews, designViews } from "@/lib/storefront";
+import { allDeviceViews, productGroups } from "@/lib/storefront";
+
+const skinOf = (device: DeviceId, design: string, colorway: string) =>
+  variants.find((v) => v.device === device && v.design === design && v.colorway === colorway)?.render ?? null;
 
 export default function Home() {
-  const featured = devices.find((d) => d.featured)!;
   const views = allDeviceViews();
-  const fv = views.find((v) => v.device.id === featured.id)!;
-  const designs = designViews(featured.id);
-  const teardown = variants.filter((v) => v.device === featured.id && v.design === "teardown");
-  const heroHasPhotos = teardown.some((v) => v.images.length > 0);
-  const others = views.filter((v) => v.device.id !== featured.id);
+  const groups = productGroups();
+  const live = groups.filter((g) => g.status === "in-stock");
+  const glowPrice = variants.find((v) => v.design === "glow")?.price?.value ?? null;
+  const stockedNames = IN_STOCK_MODELS.map((id) => devices.find((d) => d.id === id)!.short);
+  const listNames = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}` : n[0]);
+  const glowLater = devices.filter((d) => !IN_STOCK_MODELS.includes(d.id)).map((d) => d.short);
+
+  const hero: [DeviceId, string, string][] = [
+    ["xperia-1-iv", "teardown", "red"],
+    ["xperia-1-vi", "teardown", "dark"],
+    ["xperia-1-viii", "teardown", "light"],
+  ];
 
   return (
     <>
-      <section className="hero" aria-labelledby="hero-title">
+      <section className="hero" aria-labelledby="hero-title" data-tilt-zone>
         <div className="wrap hero-grid">
           <div className="hero-title">
+            <span className="eyebrow">Vinyl skins for Sony Xperia</span>
             <h1 id="hero-title">Precision-cut vinyl skins for Sony&nbsp;Xperia.</h1>
             <p className="lede">
-              Teardown, our first design, is cut for the {featured.short}, drawn around its rear silhouette and camera
-              module.
+              Each one cut for a single model, around its own camera module. Teardown and Glow, in stock for the{" "}
+              {listNames(stockedNames)}.
             </p>
           </div>
 
-          <div className="hero-stage-wrap">
-            <div className="hero-stage">
-              {(teardown.some((v) => v.images[0]) ? teardown.filter((v) => v.images[0]) : teardown).map((v, i) => (
-                <figure key={v.sku}>
-                  {v.images[0] ? (
-                    <Image src={withBase(v.images[0].src)} alt={v.images[0].alt} width={v.images[0].width} height={v.images[0].height} priority={i === 0} className="phone" />
-                  ) : (
-                    <DeviceArt device={featured.id} mode="render" tone={v.tone} className="phone" title={`${featured.name}, Teardown ${v.colorwayName} colourway (illustration)`} />
-                  )}
-                  <figcaption>{v.colorwayName}{v.images[0] ? ` · ${v.images[0].kind === "photo" ? "photo" : v.images[0].kind === "render" ? "render" : "artwork"}` : ""}</figcaption>
-                </figure>
-              ))}
+          <div className="hero-stage">
+            <div className="hero-phones lit">
+              {hero.map(([d, design, c], i) => {
+                const r = skinOf(d, design, c);
+                return (
+                  <div key={d} className="hero-phone">
+                    <PhoneRender device={d} skin={r?.skin} interactive priority={i === 1} label={`${devices.find((x) => x.id === d)!.short}, Teardown ${c}, render`} />
+                  </div>
+                );
+              })}
             </div>
+            <p className="hero-caption">Renders · Xperia 1 IV, 1 VI, 1 VIII</p>
           </div>
 
           <div className="hero-buy">
             <div className="hero-actions">
-              <Link className="btn" href={`/shop/${featured.id}/teardown`}>
-                Shop {featured.short} skins
-              </Link>
-              {fv.fromPrice != null && (
-                <span className="nowrap">
-                  From <strong>{formatMoney(fv.fromPrice)}</strong>
-                  {fv.testPrice && <span className="muted small"> (test price)</span>}
-                </span>
-              )}
+              <Link className="btn" href="/shop">Shop skins</Link>
+              <a className="btn btn-ghost" href="#models">Find your model</a>
             </div>
             <p className="hero-fit">
-              <span>
-                Fits <strong>{featured.name}</strong> only.
-              </span>
-              <Link href="/support#fit">How to check your model</Link>
+              <span className="tag tag-ok">In stock</span>
+              <span>{stockedNames.join(" · ")}</span>
             </p>
           </div>
-          {!heroHasPhotos && (
-            <p className="hero-note">Colourway illustrations on the {featured.short} outline. Product photography to come.</p>
-          )}
         </div>
       </section>
 
-      <section className="band" aria-labelledby="fit-title">
-        <div className="wrap split">
-          <div className="stage" style={{ aspectRatio: "5 / 4", display: "grid", placeItems: "center" }}>
-            <DeviceArt device={featured.id} mode="line" crop="camera" className="camera-crop" title={`${featured.name} camera module, line drawing`} />
+      <div className="proof">
+        <ul className="wrap">
+          <li>Cut for one exact model</li>
+          <li>Artwork drawn around the camera module</li>
+          <li>Free printable versions</li>
+          <li>Ships from {store.origin.label}</li>
+        </ul>
+      </div>
+
+      <section id="models" className="band" aria-labelledby="models-title">
+        <div className="wrap">
+          <div className="section-head" data-reveal>
+            <div className="stack">
+              <span className="eyebrow">Step one</span>
+              <h2 id="models-title">Pick your Xperia.</h2>
+            </div>
+            <p className="muted" style={{ maxWidth: "34ch" }}>Not sure? Settings → About phone → Model. Each skin fits one generation only.</p>
           </div>
-          <div className="stack-l">
-            <h2 id="fit-title">One skin, one exact model.</h2>
+          <div className="picker" data-reveal>
+            {views.map((v) => {
+              const stocked = IN_STOCK_MODELS.includes(v.device.id);
+              return (
+                <Link key={v.device.id} href={`/shop/${v.device.id}`} className="pick">
+                  <span className={`tag ${stocked ? "tag-ok" : "tag-wait"}`}>{stocked ? "In stock" : "Soon"}</span>
+                  <DeviceArt device={v.device.art} />
+                  <strong>{v.device.short}</strong>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section className="glow-band band" aria-labelledby="glow-title" data-lights="on" data-tilt-zone>
+        <div className="wrap glow-grid">
+          <div className="glow-copy stack-l" data-reveal>
+            <span className="eyebrow glow">Special edition</span>
+            <h2 id="glow-title">
+              Lights off. <em>It glows.</em>
+            </h2>
             <p className="lede">
-              Each skin is cut for a single Xperia generation, with the artwork laid out around that phone’s rear
-              silhouette and camera module. Picking the right model is the one thing that matters.
+              Glow-in-the-dark vinyl, cut to the same outline and camera cutout as every Redstoneinvente skin. Plain by
+              day. Flip the switch.
+            </p>
+            <LightsSwitch />
+            <div className="hero-actions">
+              {glowPrice != null && <span className="price-xl">{formatMoney(glowPrice)}</span>}
+              <Link className="btn" href="/shop/xperia-1-vi/glow">Shop Glow</Link>
+            </div>
+            <p className="small muted">
+              In stock for the {listNames(stockedNames)}.{glowLater.length > 0 && ` ${listNames(glowLater)}: coming soon.`} Glow shown in renders.
+            </p>
+          </div>
+          <div className="glow-stage">
+            <div className="hero-phones lit">
+              {(["xperia-1-iv", "xperia-1-vi", "xperia-1-viii"] as DeviceId[]).map((d) => {
+                const r = skinOf(d, "glow", "glow");
+                return (
+                  <div key={d} className="hero-phone">
+                    <PhoneRender device={d} skin={r?.skin} night={r?.night} interactive label={`${devices.find((x) => x.id === d)!.short}, Glow skin, render`} />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="band" aria-labelledby="teardown-title" data-tilt-zone>
+        <div className="wrap split">
+          <div className="showcase lit" data-reveal>
+            <div className="hero-phones">
+              {(["light", "dark"] as const).map((c, i) => (
+                <div key={c} className="hero-phone" style={i === 0 ? { left: "50%", translate: "-92% 0", rotate: "-6deg", height: "86%" } : { left: "50%", translate: "-8% 0", rotate: "5deg", height: "86%" }}>
+                  <PhoneRender device="xperia-1-vi" skin={skinOf("xperia-1-vi", "teardown", c)?.skin} interactive label={`Xperia 1 VI, Teardown ${c}, render`} />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="stack-l" data-reveal>
+            <span className="eyebrow">The first design</span>
+            <h2 id="teardown-title">Teardown.</h2>
+            <p className="lede">
+              Exposed-internals artwork, redrawn for each model so every panel and screw head lines up with that
+              phone’s own camera module. Inspired by teardowns, not a diagram of the real hardware.
             </p>
             <dl className="spec">
-              <div><dt>Designed for</dt><dd>{featured.name}</dd></div>
-              <div><dt>Not for</dt><dd>{featured.notCompatibleWith.map((id) => devices.find((d) => d.id === id)!.short).join(", ")} or any other model</dd></div>
-              <div><dt>Check yours</dt><dd>Settings → About phone → Model</dd></div>
+              <div><dt>Xperia 1 VI</dt><dd>Light · Dark</dd></div>
+              <div><dt>Xperia 1 IV</dt><dd>Light · Red</dd></div>
+              <div><dt>Xperia 1 VIII</dt><dd>Light · Dark</dd></div>
             </dl>
-            <Link className="link-arrow" href="/support#fit">Compatibility questions</Link>
+            <Link className="link-arrow" href="/shop/xperia-1-vi/teardown">Shop Teardown</Link>
           </div>
         </div>
       </section>
 
-      <section className="band" style={{ paddingTop: 0 }} aria-labelledby="designs-title">
-        <div className="wrap stack-l">
-          <h2 id="designs-title">Designs for the {featured.short}</h2>
-          <div className="models" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))" }}>
-            {designs.map(({ design, variants: vs, sellable, inStock, fromPrice, testPrice }) => (
-              <Link key={design.id} href={`/shop/${featured.id}/${design.id}`} className="model">
-                <div className="model-art design-row">
-                  {vs.map((v) => (
-                    <DeviceArt key={v.sku} device={featured.id} mode="render" tone={v.tone} className="phone" />
-                  ))}
-                </div>
-                <div className="model-body">
-                  <strong>{design.name}</strong>
-                  <p className="muted">{design.summary}</p>
-                  <div className="model-status">
-                    {sellable ? (
-                      inStock ? (
-                        <span className="tag tag-ok">On sale{fromPrice != null && ` · from ${formatMoney(fromPrice)}`}{testPrice && " (test)"}</span>
-                      ) : (
-                        <span className="tag tag-wait">Sold out · register interest</span>
-                      )
-                    ) : (
-                      <span className="tag tag-wait">In development · register interest</span>
-                    )}
-                    <span className="tag">{vs.map((v) => v.colorwayName.split(" /")[0]).join(" · ")}</span>
-                  </div>
-                </div>
-              </Link>
-            ))}
+      <section className="band" style={{ paddingTop: 0 }} aria-labelledby="line-title">
+        <div className="wrap">
+          <div className="section-head" data-reveal>
+            <div className="stack">
+              <span className="eyebrow">In stock now</span>
+              <h2 id="line-title">The line-up.</h2>
+            </div>
+            <Link className="link-arrow" href="/shop">All skins</Link>
+          </div>
+          <div className="cards" data-reveal>
+            {live.map((g) => <ProductCard key={`${g.device.id}/${g.design.id}`} g={g} />)}
           </div>
         </div>
       </section>
 
       <section className="night band" aria-labelledby="story-title">
         <div className="wrap story">
-          <div className="stack-l">
+          <div className="stack-l" data-reveal>
+            <span className="eyebrow">From the community</span>
             <h2 id="story-title">It started as paper.</h2>
             <p className="lede">{story.short}</p>
             <div className="hero-actions">
@@ -132,36 +189,23 @@ export default function Home() {
               <Link href="/about" className="link-arrow">The story</Link>
             </div>
           </div>
-          <div className="story-art">
-            {(["xperia-1-iv", "xperia-1-vi", "xperia-1-viii"] as const).map((id) => (
-              <figure key={id}>
-                <DeviceArt device={id} mode="line" />
-                <figcaption>{devices.find((d) => d.id === id)!.short}</figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="band" aria-labelledby="other-title">
-        <div className="wrap stack-l">
-          <div className="stack">
-            <h2 id="other-title">Other Xperia models</h2>
-            <p className="lede">Vinyl skins for these aren’t available yet. Tell us which one you have and we’ll email you once if that changes.</p>
-          </div>
-          <div className="models">
-            {others.map((v) => (
-              <Link key={v.device.id} href={`/shop/${v.device.id}`} className="model">
-                <div className="model-art"><DeviceArt device={v.device.art} /></div>
-                <div className="model-body">
-                  <strong>{v.device.short}</strong>
-                  <div className="model-status">
-                    {v.physical === "on-sale" ? <span className="tag tag-ok">Vinyl on sale</span> : <span className="tag">Vinyl: register interest</span>}
-                    {v.printable && <span className="tag">Free printable</span>}
+          <div className="story-art" data-reveal>
+            {(["xperia-1-iv", "xperia-1-vi", "xperia-1-viii"] as const).map((id) => {
+              const p = devices.find((d) => d.id === id)!.printable?.designs[0];
+              return (
+                <figure key={id}>
+                  <div className="paper">
+                    {p ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={withBase(p.preview)} alt={`Printable ${p.name} design for the ${devices.find((d) => d.id === id)!.short}`} loading="lazy" width={160} height={350} />
+                    ) : (
+                      <DeviceArt device={id} />
+                    )}
                   </div>
-                </div>
-              </Link>
-            ))}
+                  <figcaption>{devices.find((d) => d.id === id)!.short}</figcaption>
+                </figure>
+              );
+            })}
           </div>
         </div>
       </section>
