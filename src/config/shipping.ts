@@ -1,4 +1,5 @@
-import { type Fact, draft } from "@/lib/fact";
+import { type Fact, draft } from "../lib/fact.ts";
+import { type AirZone, type EmsZone, destinationZones, mpAirRegistered, mpEms, mpInlandRegistered, toUsdMinor } from "./carriers.ts";
 
 /**
  * SHIPPING
@@ -39,7 +40,8 @@ export type Rate = {
   bands?: WeightBand[];
   /** Fallback for local/staging testing only. */
   testAmount: number;
-  estimate: Fact;
+  /** Delivery time, or null when the courier hasn't given one. */
+  estimate: Fact | null;
   tracked: boolean;
   confirmed: boolean;
   /** Orders with subtotal >= this ship free on this rate. null = never. */
@@ -53,52 +55,6 @@ export type Zone = {
   enabled: boolean;
   rates: Rate[];
 };
-
-export const shippingZones: Zone[] = [
-  {
-    id: "mu",
-    name: "Mauritius",
-    countries: ["MU"],
-    enabled: true,
-    rates: [
-      {
-        id: "mu-standard",
-        label: "Tracked delivery",
-        carrier: null,
-        type: "flat",
-        amount: null,
-        testAmount: 500,
-        estimate: draft("2–5 working days"),
-        tracked: true, // Every order ships tracked (owner, Dec 2026).
-        confirmed: false,
-      },
-    ],
-  },
-  {
-    id: "intl",
-    name: "International",
-    // Add or remove destination countries as you confirm rates.
-    countries: ["RE", "FR", "GB", "DE", "NL", "BE", "IT", "ES", "US", "CA", "AU", "IN", "ZA", "JP", "SG", "AE"],
-    enabled: false,
-    rates: [
-      {
-        id: "intl-tracked",
-        label: "International tracked",
-        carrier: null,
-        type: "weight",
-        bands: [
-          { maxGrams: 100, amount: null },
-          { maxGrams: 250, amount: null },
-          { maxGrams: 500, amount: null },
-        ],
-        testAmount: 1500,
-        estimate: draft("7–20 working days"),
-        tracked: true,
-        confirmed: false,
-      },
-    ],
-  },
-];
 
 /** Country names for the checkout selector. Extend as you add destinations. */
 export const countryNames: Record<string, string> = {
@@ -120,3 +76,79 @@ export const countryNames: Record<string, string> = {
   SG: "Singapore",
   AE: "United Arab Emirates",
 };
+
+const MU_BANDS = [20, 50, 100, 250];
+const EMS_BANDS = [500, 1000];
+const band = (grams: number[], rs: (g: number) => number): WeightBand[] =>
+  grams.map((g) => ({ maxGrams: g, amount: toUsdMinor(rs(g)) }));
+
+/** International zones: countries grouped by their Mauritius Post airmail and EMS zones. */
+function intlZones(): Zone[] {
+  const groups = new Map<string, { air: AirZone; ems: EmsZone; countries: string[] }>();
+  for (const [code, z] of Object.entries(destinationZones)) {
+    const key = `${z.air}-${z.ems}`;
+    if (!groups.has(key)) groups.set(key, { ...z, countries: [] });
+    groups.get(key)!.countries.push(code);
+  }
+  return [...groups.entries()].map(([key, g]) => ({
+    id: `intl-${key}`,
+    name: g.countries.map((c) => countryNames[c] ?? c).join(", "),
+    countries: g.countries,
+    enabled: true,
+    rates: [
+      {
+        id: `intl-${key}-registered`,
+        label: "Registered airmail, tracked",
+        carrier: "Mauritius Post",
+        type: "weight",
+        bands: band(MU_BANDS, (gr) => mpAirRegistered(g.air, gr)),
+        testAmount: 1500,
+        estimate: draft("7–20 working days"),
+        tracked: true,
+        confirmed: false,
+      },
+      {
+        id: `intl-${key}-ems`,
+        label: "EMS express, tracked",
+        carrier: "Mauritius Post EMS",
+        type: "weight",
+        bands: band(EMS_BANDS, (gr) => mpEms(g.ems, gr)),
+        testAmount: 2500,
+        estimate: null,
+        tracked: true,
+        confirmed: false,
+      },
+    ],
+  }));
+}
+
+/**
+ * Rates come from the published Mauritius Post tariffs in carriers.ts,
+ * converted to USD and rounded up to the next 50 cents. They stay
+ * unconfirmed (not charged in production) until a packed order has been
+ * weighed and the owner confirms them; then set `confirmed: true` and enter
+ * the same amounts in the PayPal account's shipping settings.
+ */
+export const shippingZones: Zone[] = [
+  {
+    id: "mu",
+    name: "Mauritius",
+    countries: ["MU"],
+    enabled: true,
+    rates: [
+      {
+        id: "mu-standard",
+        label: "Registered mail, tracked",
+        carrier: "Mauritius Post",
+        type: "weight",
+        bands: band(MU_BANDS, mpInlandRegistered),
+        testAmount: 500,
+        estimate: draft("2–5 working days"),
+        tracked: true, // Every order ships tracked (owner, Dec 2026).
+        confirmed: false,
+      },
+    ],
+  },
+  ...intlZones(),
+];
+

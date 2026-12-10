@@ -167,46 +167,43 @@ export type ProductGroup = ReturnType<typeof productGroups>[number];
 
 export const designName = (id: string) => getDesign(id)?.name ?? id;
 
-export type ShippingEstimate = {
-  code: string;
-  country: string;
-  zone: string;
+export type ShippingOption = {
   label: string;
   carrier: string | null;
   tracked: boolean;
   estimate: string | null;
-  /** Confirmed charge for one skin, or null when PayPal calculates it at payment. */
-  amount: number | null;
+  /** Lowest charge (lightest weight band) in USD cents, or null if none may be shown. */
+  from: number | null;
+  /** True while the rate isn't confirmed (shown only in test/preview builds). */
+  draft: boolean;
 };
+
+export type ShippingEstimate = { code: string; country: string; zone: string; options: ShippingOption[] };
 
 /**
  * What to expect for shipping, per destination country, for the PayPal-links
- * store. Only confirmed amounts are shown; otherwise PayPal adds the charge
- * for the buyer's address before they pay.
+ * store. Confirmed rates show their starting price; unconfirmed ones only in
+ * test/preview builds, marked draft. PayPal adds the actual charge for the
+ * buyer's address before they pay.
  */
 export function shippingEstimates(): ShippingEstimate[] {
   const out: ShippingEstimate[] = [];
   for (const z of shippingZones) {
     if (!z.enabled && isProduction()) continue;
-    const r = z.rates[0];
-    if (!r) continue;
-    const e = visible(r.estimate);
-    const amount = !r.confirmed
-      ? null
-      : r.type === "flat"
-        ? (r.amount ?? null)
-        : (r.bands?.[0]?.amount ?? null);
-    for (const code of z.countries)
-      out.push({
-        code,
-        country: countryNames[code] ?? code,
-        zone: z.name,
+    const options: ShippingOption[] = z.rates.map((r) => {
+      const e = visible(r.estimate);
+      const lowest = r.type === "flat" ? (r.amount ?? null) : (r.bands?.[0]?.amount ?? null);
+      const show = r.confirmed || !isProduction();
+      return {
         label: r.label,
         carrier: r.carrier,
         tracked: r.tracked,
         estimate: e ? e.value : null,
-        amount,
-      });
+        from: show ? lowest : null,
+        draft: !r.confirmed,
+      };
+    });
+    for (const code of z.countries) out.push({ code, country: countryNames[code] ?? code, zone: z.name, options });
   }
   return out.sort((a, b) => (a.code === "MU" ? -1 : b.code === "MU" ? 1 : a.country.localeCompare(b.country)));
 }

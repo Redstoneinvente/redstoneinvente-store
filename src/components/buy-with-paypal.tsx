@@ -59,16 +59,21 @@ export function BuyWithPaypal({
       <div className="ship-est" aria-live="polite">
         {s ? (
           <>
-            <div className="ship-row">
-              <span>{s.label}{s.carrier ? ` · ${s.carrier}` : ""}</span>
-              <strong>{s.amount != null ? fmt(s.amount) : "Calculated at payment"}</strong>
-            </div>
+            {s.options.map((o) => (
+              <div key={o.label} className="ship-row">
+                <span>
+                  {o.label}
+                  {o.carrier ? <span className="muted"> · {o.carrier}</span> : null}
+                  {o.estimate ? <span className="muted"> · {o.estimate}</span> : null}
+                </span>
+                <span className="ship-price">
+                  <strong className="nowrap">{o.from != null ? `from ${fmt(o.from)}` : "At payment"}</strong>
+                  {o.from != null && o.draft ? <span className="small muted">draft rate</span> : null}
+                </span>
+              </div>
+            ))}
             <p className="small muted">
-              {s.tracked ? "Tracked. " : ""}
-              {s.estimate ? `Usually ${s.estimate}. ` : ""}
-              {s.amount != null
-                ? `Total ${fmt(price + s.amount)}.`
-                : "PayPal adds shipping for your address before you pay, so you see the full total first."}
+              PayPal adds the shipping for your address before you pay, so you see the full total first.
             </p>
           </>
         ) : (
