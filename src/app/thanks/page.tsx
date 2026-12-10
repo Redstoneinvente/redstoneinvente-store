@@ -24,7 +24,7 @@ export default function Thanks() {
         </p>
         <div className="hero-actions">
           <Link className="btn" href="/install">How to install it</Link>
-          <Link className="btn btn-ghost" href="/shop">Back to the shop</Link>
+          <Link className="btn btn-ghost" href="/account">Your orders</Link>
         </div>
       </div>
     </div>

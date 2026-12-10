@@ -12,6 +12,7 @@ TMP="$(mktemp -d)"
 export DEPLOY_ENV=staging PAYMENTS_MODE=disabled STATIC_PREVIEW=1 NEXT_PUBLIC_STATIC_PREVIEW=1
 # Serverless store: buy buttons are PayPal payment links (src/config/paypal-links.ts).
 export NEXT_PUBLIC_STORE_MODE="${STORE_MODE:-paypal-links}"
+export CONTACT_EMAIL="${CONTACT_EMAIL:-r.support@redstoneinvente.com}"
 export NEXT_PUBLIC_BASE_PATH="$BASE" DATABASE_PATH="$TMP/preview.db" SITE_URL="http://localhost:$PORT"
 unset ADMIN_PASSWORD
 rm -rf "$OUT" && mkdir -p "$OUT"

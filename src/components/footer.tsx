@@ -25,6 +25,7 @@ export function Footer() {
           <div>
             <h2>Help</h2>
             <ul>
+              <li><Link href="/account">Your orders</Link></li>
               <li><Link href="/support#fit">Check your model</Link></li>
               <li><Link href="/install">Installation</Link></li>
               <li><Link href="/policies/shipping">Shipping</Link></li>
