@@ -140,6 +140,6 @@ See `.env.example`. Required in production: `SITE_URL` (https), `DATABASE_PATH`,
 - **Still to decide:**
   - Prototype has no confirmed price, so it is not sellable in production. Test mode shows a $12.99 placeholder. Set the price in the catalogue or admin.
   - Xperia 1 VI Red has no artwork. It shows as "Coming soon".
-  - Xperia 1 VIII camera: the PDF artwork shows a square camera block, while the reference geometry suggests a tall pill. The renders follow the artwork and draw no lenses. Check this against a real phone.
+  - Xperia 1 VIII camera island: the artwork's square block is cut out and the renders draw a raised square island there (about 2.8 mm), with three lenses: two on top, one below, per launch coverage (May 2026). The flash isn't drawn because its position isn't confirmed. Check the lens layout against a real phone.
   - `public/products/xperia-1-vi/*` (the old flat images) is now unused and can be removed.
 - **Phone colours in renders:** `PHONE_COLORS` in `src/config/catalog.ts` lists each model's official colours (names from Sony; the hex values are approximations). Renders draw the frame, side thickness, back glass and camera surround in the phone's colour. The product page has a "Your phone" picker, saved per model in the browser. It is a preview only; orders don't record it. Real product photos are not used: free-licence back photos of these phones don't exist, and Sony's images need permission.

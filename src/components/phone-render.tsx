@@ -7,7 +7,25 @@ import { withBase } from "@/lib/base";
 import { GEOMETRY } from "./device-art";
 
 type Box = { x: number; y: number; w: number; h: number };
-type RenderInfo = { aspect: number; body: Box; radius: number; camera: Box | null; cameraBlock: Box | null; art: boolean };
+type RenderInfo = { aspect: number; body: Box; radius: number; camera: Box | null; cameraBlock: Box | null; art: boolean; island?: boolean };
+
+/**
+ * 1 VIII: a raised square camera island in the top-left corner, filling the
+ * square the artwork cuts out. Lens layout from launch coverage (May 2026):
+ * two lenses side by side on top, one below. The flash position isn't
+ * confirmed, so it isn't drawn. Positions are fractions of the island.
+ */
+const ISLAND = {
+  inset: 0.035,
+  radius: 0.2,
+  lenses: [
+    { x: 0.3, y: 0.3 },
+    { x: 0.7, y: 0.3 },
+    { x: 0.3, y: 0.7 },
+  ],
+  lensR: 0.165,
+};
+const ISLAND_SLABS = 7;
 const DATA = renderData as Record<DeviceId, RenderInfo>;
 
 export type PhoneRenderProps = {
@@ -164,7 +182,7 @@ export function PhoneRender({ device, skin, night, tone = "#1c1c1e", color, inte
           {/* the phone's back glass; shows around the skin and through the camera cutout */}
           <rect x={body.x} y={body.y} width={body.w} height={body.h} rx={body.r} style={{ fill: skin ? DEV : tone }} />
           <rect x={body.x} y={body.y} width={body.w} height={body.h} rx={body.r} fill={`url(#bs${id})`} />
-          {cam && (
+          {cam && !info.island && (
             <g>
               {(() => { const p = at(m.x, m.y); const o = 7; return <rect x={p.x - o} y={p.y - o} width={m.w * s + 2 * o} height={m.h * s + 2 * o} rx={m.rx * s + o} style={{ fill: DEV }} stroke="#000" strokeOpacity=".3" strokeWidth="1.5" />; })()}
               <rect {...(() => { const p = at(m.x, m.y); return { x: p.x, y: p.y }; })()} width={m.w * s} height={m.h * s} rx={m.rx * s} fill={`url(#md${id})`} />
@@ -198,6 +216,52 @@ export function PhoneRender({ device, skin, night, tone = "#1c1c1e", color, inte
           // eslint-disable-next-line @next/next/no-img-element
           <img className="pr-night" src={withBase(night)} alt="" style={layer} loading="lazy" decoding="async" draggable={false} />
         )}
+        {cam && info.island && (() => {
+          const i = ISLAND.inset * cam.w * W;
+          const box = { x: cam.x * W + i, y: cam.y * H + i, w: cam.w * W - 2 * i, h: cam.h * H - 2 * i };
+          const place = { left: pct(box.x, vw, vx), top: pct(box.y, vh, vy), width: `${((box.w / vw) * 100).toFixed(3)}%`, height: `${((box.h / vh) * 100).toFixed(3)}%` };
+          const r = ISLAND.radius * box.w;
+          const radius = `${((r / box.w) * 100).toFixed(2)}% / ${((r / box.h) * 100).toFixed(2)}%`;
+          const fh = 100 * (box.h / box.w);
+          return (
+            <>
+              {Array.from({ length: ISLAND_SLABS }, (_, k) => (
+                <span key={k} className="pr-island-slab" style={{ ...place, borderRadius: radius, ["--k" as string]: k }} />
+              ))}
+              <svg className="pr-island" viewBox={`0 0 100 ${fh}`} style={{ ...place, ["--k" as string]: ISLAND_SLABS }} aria-hidden="true">
+                <defs>
+                  <linearGradient id={`is${id}`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#fff" stopOpacity=".22" />
+                    <stop offset=".45" stopColor="#fff" stopOpacity="0" />
+                    <stop offset="1" stopColor="#000" stopOpacity=".3" />
+                  </linearGradient>
+                  <radialGradient id={`il${id}`} cx=".36" cy=".32" r=".75">
+                    <stop offset="0" stopColor="#4a5566" />
+                    <stop offset=".42" stopColor="#0c0f15" />
+                    <stop offset="1" stopColor="#020203" />
+                  </radialGradient>
+                </defs>
+                <rect x="0" y="0" width="100" height={fh} rx={ISLAND.radius * 100} style={{ fill: DEV }} />
+                <rect x="0" y="0" width="100" height={fh} rx={ISLAND.radius * 100} fill={`url(#is${id})`} />
+                <rect x="1" y="1" width="98" height={fh - 2} rx={ISLAND.radius * 100 - 1} fill="none" stroke="#fff" strokeOpacity=".22" strokeWidth=".8" />
+                {ISLAND.lenses.map((l, n) => {
+                  const cx = l.x * 100;
+                  const cy = l.y * fh;
+                  const R = ISLAND.lensR * 100;
+                  return (
+                    <g key={n}>
+                      <circle cx={cx} cy={cy} r={R} fill="#121214" stroke="#000" strokeOpacity=".5" strokeWidth=".8" />
+                      <circle cx={cx} cy={cy} r={R * 0.86} fill="none" stroke="#7a7b80" strokeWidth="1.1" />
+                      <circle cx={cx} cy={cy} r={R * 0.7} fill={`url(#il${id})`} />
+                      <circle cx={cx} cy={cy} r={R * 0.38} fill="none" stroke="rgba(120,140,190,.22)" strokeWidth=".8" />
+                      <ellipse cx={cx - R * 0.24} cy={cy - R * 0.27} rx={R * 0.15} ry={R * 0.09} fill="#fff" opacity=".3" transform={`rotate(-35 ${cx - R * 0.24} ${cy - R * 0.27})`} />
+                    </g>
+                  );
+                })}
+              </svg>
+            </>
+          );
+        })()}
         <span className="pr-gloss" style={{ ...layer, borderRadius: `${(body.r / W) * 100}% / ${(body.r / H) * 100}%` }} />
       </div>
     </div>

@@ -88,7 +88,7 @@ export default function Home() {
           </div>
           <div className="picker" data-reveal>
             {views.map((v) => {
-              const stocked = IN_STOCK_MODELS.includes(v.device.id);
+              const stocked = groups.some((g) => g.device.id === v.device.id && g.status === "in-stock");
               return (
                 <Link key={v.device.id} href={`/shop/${v.device.id}`} className="pick">
                   <span className={`tag ${stocked ? "tag-ok" : "tag-wait"}`}>{stocked ? "In stock" : "Soon"}</span>

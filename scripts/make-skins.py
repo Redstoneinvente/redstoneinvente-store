@@ -38,9 +38,9 @@ HEIGHT = 1400  # output height in px
 ART = {
     "xperia-1-iv": {"pdf": "xperia-1-iv.pdf", "pages": {2: "prototype-light", 3: "prototype-red"}, "seed": (0.17, 0.207), "cut": True, "strips": ("prototype-red", 240)},
     "xperia-1-vi": {"pdf": "xperia-1-vi.pdf", "pages": {2: "prototype-light", 3: "prototype-dark"}, "seed": (0.185, 0.2), "cut": True, "strips": ("prototype-light", 250)},
-    # 1 VIII: the artwork marks the camera area as a solid block. It is kept as
-    # drawn in Prototype and in Prototype Glow; no lenses are drawn (layout unconfirmed).
-    "xperia-1-viii": {"pdf": "xperia-1-viii.pdf", "pages": {2: "prototype-light", 3: "prototype-dark"}, "seed": (0.18, 0.21), "cut": False, "strips": ("prototype-dark", 240)},
+    # 1 VIII: the artwork marks the square camera island as a solid block; it is
+    # cut out, and the render draws the island in its place (see phone-render.tsx).
+    "xperia-1-viii": {"pdf": "xperia-1-viii.pdf", "pages": {2: "prototype-light", 3: "prototype-dark"}, "seed": (0.18, 0.21), "cut": True, "island": True, "strips": ("prototype-dark", 240)},
 }
 
 # From src/components/device-art.tsx GEOMETRY, for models without artwork.
@@ -185,6 +185,7 @@ def main():
                         "camera": norm_box(cam, phone.size) if spec["cut"] else None,
                         "cameraBlock": None if spec["cut"] else norm_box(cam, phone.size),
                         "art": True,
+                        "island": bool(spec.get("island")),
                     }
                     cut_mask = cam
                 if spec["cut"]:
@@ -221,6 +222,7 @@ def main():
                 "camera": {"x": box[0] / W, "y": box[1] / H, "w": (box[2] - box[0]) / W, "h": (box[3] - box[1]) / H},
                 "cameraBlock": None,
                 "art": False,
+                "island": False,
             }
             print(device, "outline only", (W, H))
 

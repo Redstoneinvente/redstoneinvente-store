@@ -98,22 +98,18 @@ export const GEOMETRY: Record<DeviceId, Geometry> = {
     accent: { t: "path", d: "M61.5 134.14 52.1 137.3v-3.94l9.4-3.16v3.94Z" },
   },
   "xperia-1-viii": {
+    // Square camera island, top left: footprint from the Prototype artwork's cutout,
+    // lens layout from launch coverage (two on top, one below; flash not placed).
     w: 271,
     h: 584,
-    module: { x: 14.5, y: 11.5, w: 69, h: 225, rx: 34.5 },
+    module: { x: 8.8, y: 54.4, w: 143.8, h: 142.7, rx: 28.8 },
     lenses: [
-      { cx: 49.01, cy: 46.3, glass: 20.8, ring: 31 },
-      { cx: 49.01, cy: 119.4, glass: 20.8, ring: 31 },
-      { cx: 49.01, cy: 202, glass: 24.8, ring: 31 },
+      { cx: 51.9, cy: 97.2, glass: 16.6, ring: 23.7 },
+      { cx: 109.5, cy: 97.2, glass: 16.6, ring: 23.7 },
+      { cx: 51.9, cy: 154.3, glass: 16.6, ring: 23.7 },
     ],
-    details: [
-      { t: "circle", cx: 36.77, cy: 161.77, r: 6.27 },
-      { t: "circle", cx: 61.77, cy: 161.77, r: 6.27 },
-      { t: "rect", x: 43.5, y: 81.5, w: 10, h: 4, rx: 2 },
-      { t: "path", d: SHUTTER_PATH_VII.replace("M38.53 131.29", "M38.53 140.79") },
-      { t: "rect", x: 129.98, y: 144.62, w: 11.9, h: 11.01 },
-    ],
-    accent: { t: "path", d: "M61.5 143.64 52.1 146.8v-3.94l9.4-3.16v3.94Z" },
+    details: [],
+    accent: { t: "rect", x: 0, y: 0, w: 0, h: 0 },
   },
 };
 
