@@ -1,3 +1,6 @@
+import { SavedSkins } from "@/components/parcel-preview";
+import { allVariantViews, shippingEstimates } from "@/lib/storefront";
+import { variants, devices } from "@/config/catalog";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { paypalLinks } from "@/config/paypal-links";
@@ -19,14 +22,21 @@ export default function Account() {
     <div className="wrap" style={{ paddingBottom: 112 }}>
       <header className="page-head stack" style={{ maxWidth: 760 }}>
         <span className="eyebrow">Account</span>
-        <h1 style={{ fontSize: "clamp(36px,5vw,60px)" }}>Your orders.</h1>
+        <h1 style={{ fontSize: "clamp(36px,5vw,60px)" }}>Your account.</h1>
         <p className="lede">
           {LINKS_MODE
-            ? "No sign-up needed. You pay through PayPal, so every order is kept in your PayPal account: no extra password to remember."
+            ? "Save designs on this device and sign in to PayPal to see your purchases."
             : "No sign-up needed. Each order has its own page; the link is in your confirmation email."}
         </p>
       </header>
 
+      {LINKS_MODE && <SavedSkins shipping={shippingEstimates()} products={allVariantViews().flatMap(v =>
+        v.sellable && v.price != null ? [{
+          sku: v.sku, href: v.href, price: v.price,
+          grams: variants.find(p => p.sku === v.sku)?.packedWeightGrams ?? null,
+          name: [devices.find(d => d.id === v.device)?.short, v.design, v.colorwayName].join(" · ")
+        }] : []
+      )} />}
       <div className="account-grid">
         {LINKS_MODE ? (
           <section className="panel stack" aria-labelledby="a-find">
@@ -37,7 +47,7 @@ export default function Account() {
             </p>
             <p>
               <a className="btn" href={activity} target="_blank" rel="noopener noreferrer">
-                Open my PayPal activity
+                {live ? "Sign in to PayPal" : "Open sandbox orders"}
               </a>
             </p>
             <p className="small muted">

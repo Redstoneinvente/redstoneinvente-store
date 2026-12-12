@@ -182,6 +182,7 @@ export default async function ProductPage(props: P) {
               <div key={v.sku} data-v={v.sku} hidden={hide(v)}>
                 {v.sellable && v.available > 0 && LINKS_MODE && v.price != null ? (
                   <BuyWithPaypal
+                    grams={variantsFor(device.id, design.id).find(item => item.sku === v.sku)?.packedWeightGrams ?? null}
                     sku={v.sku}
                     url={paypalLinks[v.sku]?.url ?? null}
                     sandbox={paypalLinks[v.sku]?.live === false}

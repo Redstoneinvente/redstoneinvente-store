@@ -43,7 +43,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const commit = useCallback((fn: (l: CartLine[]) => CartLine[]) => {
     setLines((prev) => {
       const next = fn(prev).filter((l) => l.qty > 0);
-      localStorage.setItem(KEY, JSON.stringify(next));
+      try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* Session only when storage is blocked. */ }
       return next;
     });
   }, []);
