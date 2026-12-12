@@ -1,0 +1,33 @@
+name: Prepare Pages release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prepare-pages.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test -- src/lib/parcel.test.ts
+      - run: bash scripts/build-preview.sh /redstoneinvente-store
+      - name: Stage static output on a branch based on gh-pages
+        run: |
+          grep -q 'compare-shell' preview-out/index.html
+          test -f preview-out/account/index.html
+          git fetch origin gh-pages
+          git worktree add --detach "$RUNNER_TEMP/site" FETCH_HEAD
+          rsync -a --delete --exclude=.git preview-out/ "$RUNNER_TEMP/site/"
+          cd "$RUNNER_TEMP/site"
+          git config user.name github-actions
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add -Af
+          git commit -m "Publish storefront from $GITHUB_SHA"
+          git push origin HEAD:refs/heads/pages-build-$GITHUB_SHA
