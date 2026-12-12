@@ -567,3 +567,37 @@ table.t .num { text-align: right; font-variant-numeric: tabular-nums; white-spac
 .account-grid { margin-top: 32px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
 .account-grid h2 { font-size: 22px; letter-spacing: -0.02em; }
 .ship-price { display: grid; justify-items: end; flex: none; text-align: right; }
+
+/* Studio comparison */
+.hero { background: radial-gradient(ellipse 52% 64% at 75% 46%, #39363e, #1b1b21 52%, transparent 93%), var(--bg); }
+.hero-stage .hero-phones { bottom: 68px; }
+.hero-stage .hero-phone { filter: drop-shadow(0 18px 15px #0007); }
+.hero-stage .pr-skin { transition: opacity .38s ease; }
+.hero-stage:has(input:checked) .pr-skin { opacity: 0; }
+.hero-caption { display: grid; justify-items: center; gap: 10px; }
+.compare-shell { position: relative; display: flex; padding: 4px; border-radius: 30px; border: 1px solid #ffffff35; background: #121215; color: #babac1; font: 500 14px/1.25 system-ui; letter-spacing: 0; }
+.compare-shell input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.compare-shell:focus-within { outline: 2px solid white; outline-offset: 4px; }
+.compare-shell span { padding: 10px 18px; border-radius: 30px; }
+.compare-shell input:not(:checked) + span, .compare-shell input:checked ~ span:last-child { background: var(--ink); color: #151518; }
+.saved-skins { margin-bottom: 24px; }
+.saved-line { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+.saved-line a { flex: 1 1 180px; text-transform: capitalize; }
+.saved-line select { width: 82px; }
+.saved-line button { color: inherit; background: transparent; border: 0; text-decoration: underline; cursor: pointer; min-height: 44px; }
+.ship-est { font-variant-numeric: tabular-nums; gap: 12px; }
+.ship-row small { display: block; color: var(--ink-3); }
+.ship-row + .ship-row { padding-top: 12px; border-top: 1px solid var(--rule); }
+.ship-price { display: grid; text-align: right; white-space: nowrap; }
+@media (max-width: 760px) {
+  .hero { background: radial-gradient(ellipse 70% 40% at 50% 54%, #33323b, transparent), var(--bg); }
+  .hero-stage { height: clamp(362px, 98vw, 460px); }
+  .hero-caption { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-stage .hero-phone { animation: none; }
+  .hero-stage .pr-skin { transition: none; }
+}
+
+.hero-stage .hero-phone:nth-child(1) { aspect-ratio: .4213; }
+.hero-stage .pr-tilt::after { content: ""; position: absolute; inset: 0; border-radius: 12% / 5.5%; box-shadow: inset 1px 1px 1px #fff5, inset -1px -2px 2px #0006; background: linear-gradient(123deg, #fff2, transparent 32%, transparent 68%, #ffffff0a); pointer-events: none; }

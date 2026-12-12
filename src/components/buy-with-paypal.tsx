@@ -1,5 +1,7 @@
 "use client";
 
+import { ParcelPreview } from "./parcel-preview";
+import { useCart } from "./cart";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import type { ShippingEstimate } from "@/lib/storefront";
@@ -12,7 +14,7 @@ const fmt = (minor: number) => new Intl.NumberFormat("en-US", { style: "currency
  * adds shipping for it and records the order.
  */
 export function BuyWithPaypal({
-  sku,
+  sku, grams,
   url,
   sandbox,
   price,
@@ -20,7 +22,7 @@ export function BuyWithPaypal({
   label,
   shipping,
 }: {
-  sku: string;
+  sku: string; grams: number | null;
   url: string | null;
   sandbox: boolean;
   price: number;
@@ -29,17 +31,14 @@ export function BuyWithPaypal({
   shipping: ShippingEstimate[];
 }) {
   const id = useId();
-  const [country, setCountry] = useState("MU");
+  const [available, setAvailable] = useState(false);
+  const {lines, add, ready} = useCart();
+  const saved = lines.some(l => l.sku === sku);
   const [confirmed, setConfirmed] = useState(false);
   const [nudge, setNudge] = useState(false);
-  useEffect(() => {
-    // Best guess from the browser's region; the buyer can change it.
-    const region = navigator.language.split("-")[1]?.toUpperCase();
-    if (region && shipping.some((s) => s.code === region)) setCountry(region);
-  }, [shipping]);
+
   useEffect(() => setConfirmed(false), [sku]);
 
-  const s = shipping.find((x) => x.code === country);
   const buy = () => {
     if (!url) return;
     if (!confirmed) return setNudge(true);
@@ -48,41 +47,9 @@ export function BuyWithPaypal({
 
   return (
     <div className="buybar paypal-buy" data-sku={sku}>
-      <div className="field">
-        <label htmlFor={`${id}-c`}>Ship to</label>
-        <select id={`${id}-c`} className="input" value={country} onChange={(e) => setCountry(e.target.value)}>
-          {shipping.map((x) => <option key={x.code} value={x.code}>{x.country}</option>)}
-          <option value="other">Somewhere else</option>
-        </select>
-      </div>
-
-      <div className="ship-est" aria-live="polite">
-        {s ? (
-          <>
-            {s.options.map((o) => (
-              <div key={o.label} className="ship-row">
-                <span>
-                  {o.label}
-                  {o.carrier ? <span className="muted"> · {o.carrier}</span> : null}
-                  {o.estimate ? <span className="muted"> · {o.estimate}</span> : null}
-                </span>
-                <span className="ship-price">
-                  <strong className="nowrap">{o.from != null ? `from ${fmt(o.from)}` : "At payment"}</strong>
-                  {o.from != null && o.draft ? <span className="small muted">draft rate</span> : null}
-                </span>
-              </div>
-            ))}
-            <p className="small muted">
-              PayPal adds the shipping for your address before you pay, so you see the full total first.
-            </p>
-          </>
-        ) : (
-          <p className="small">
-            We may not ship there yet. <Link href="/support#contact">Ask us</Link> before ordering.
-          </p>
-        )}
-      </div>
-
+      <ParcelPreview items={[{grams, price, qty: 1}]} shipping={shipping} onAvailable={setAvailable} />
+      {saved ? <Link href="/account">Saved · Estimate multiple skins →</Link> :
+        <button className="btn btn-ghost" type="button" disabled={!ready} onClick={() => add(sku)}>Save on this device</button>}
       <label className="check">
         <input
           type="checkbox"
@@ -98,7 +65,7 @@ export function BuyWithPaypal({
       {nudge && <span id={`${id}-n`} className="err" role="alert">Please confirm your phone model first. Each skin fits one model only.</span>}
 
       {url ? (
-        <button type="button" className="btn btn-paypal" onClick={buy} disabled={!s}>
+        <button type="button" className="btn btn-paypal" onClick={buy} disabled={!available}>
           Buy with PayPal · {fmt(price)}
         </button>
       ) : (

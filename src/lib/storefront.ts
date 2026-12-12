@@ -174,6 +174,7 @@ export type ShippingOption = {
   estimate: string | null;
   /** Lowest charge (lightest weight band) in USD cents, or null if none may be shown. */
   from: number | null;
+  bands?: { maxGrams: number; amount: number | null }[];
   /** True while the rate isn't confirmed (shown only in test/preview builds). */
   draft: boolean;
 };
@@ -200,6 +201,7 @@ export function shippingEstimates(): ShippingEstimate[] {
         tracked: r.tracked,
         estimate: e ? e.value : null,
         from: show ? lowest : null,
+        bands: show ? r.bands : undefined,
         draft: !r.confirmed,
       };
     });

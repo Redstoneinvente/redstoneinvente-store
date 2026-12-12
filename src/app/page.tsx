@@ -33,11 +33,10 @@ export default function Home() {
       <section className="hero" aria-labelledby="hero-title" data-tilt-zone>
         <div className="wrap hero-grid">
           <div className="hero-title">
-            <span className="eyebrow">Vinyl skins for Sony Xperia</span>
-            <h1 id="hero-title">Precision-cut vinyl skins for Sony&nbsp;Xperia.</h1>
+            <span className="eyebrow">Redstoneinvente / Prototype</span>
+            <h1 id="hero-title">Inside your Xperia.</h1>
             <p className="lede">
-              Each one cut for a single model, around its own camera module. Prototype for the{" "}
-              {listNames(stockedNames)}, plus the Prototype Glow special edition.
+              Precision-cut vinyl skins inspired by the hardware under the glass. Choose your Xperia to see the fit and finishes.
             </p>
           </div>
 
@@ -52,7 +51,13 @@ export default function Home() {
                 );
               })}
             </div>
-            <p className="hero-caption">Renders · Xperia 1 IV, 1 VI, 1 VIII</p>
+            <div className="hero-caption">
+              <label className="compare-shell">
+                <input type="checkbox" aria-label="Show bare Xperia phones" />
+                <span>With skin</span><span>Bare phone</span>
+              </label>
+              <span>Mockups · Xperia 1 IV / VI / VIII</span>
+            </div>
           </div>
 
           <div className="hero-buy">

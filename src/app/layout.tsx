@@ -37,7 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {STATIC_PREVIEW && LINKS_MODE
               ? Object.values(paypalLinks).some((l) => l?.live)
                 ? "Preview for review, not the live store yet."
-                : "Preview, not the live store yet. Buy buttons use PayPal’s sandbox: test purchases only, no real money."
+                : "Store preview · PayPal sandbox · No real payments"
               : STATIC_PREVIEW
               ? "Preview for review, not the live store. Test prices and draft copy. Cart totals, checkout and sign-ups need the store’s server and are off here."
               : `Test store (${deployEnv()}, card: ${paymentsMode()}, PayPal: ${paypalMode()}). Prices, stock and draft copy are placeholders. No real orders.`}
