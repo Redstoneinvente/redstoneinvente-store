@@ -1,0 +1,22 @@
+name: Verify static storefront
+on:
+  push:
+    branches: [store/xperia-parcel-preview]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test -- src/lib/parcel.test.ts
+      - run: bash scripts/build-preview.sh /redstoneinvente-store
+      - uses: actions/upload-artifact@v4
+        with:
+          name: storefront-preview
+          path: preview-out/
