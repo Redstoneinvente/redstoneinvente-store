@@ -1,5 +1,6 @@
 "use client";
 
+import { contacts } from "@/config/store";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ShippingEstimate } from "@/lib/storefront";
@@ -10,8 +11,9 @@ const usd = (n: number) => "$" + (n / 100).toFixed(2);
 type Product = { sku: string; name: string; price: number; grams: number | null; href: string };
 type Props = { shipping: ShippingEstimate[] };
 
-export function ParcelPreview({shipping, items, onAvailable}: Props & {
-  items: Parameters<typeof parcel>[0];
+export function ParcelPreview({shipping, items, onAvailable, quote = false}: Props & {
+  items: (Parameters<typeof parcel>[0][number] & Partial<Product>)[];
+  quote?: boolean;
   onAvailable?: (ok: boolean) => void;
 }) {
   const [country, setCountry] = useState("MU");
@@ -57,29 +59,44 @@ export function ParcelPreview({shipping, items, onAvailable}: Props & {
         </div>;
       }) : <Link href="/support#contact">Ask about delivery to your country</Link>}
       <p className="small muted">USD estimate before taxes. {estimated && "Assumes 10 g per unweighed skin plus one 10 g mailer. "}
-        Published rate bands, subject to confirmation. Check the final charge at PayPal.</p>
+        We’ll confirm postage before payment.</p>
     </div>
+    {quote && <>
+      <a className="btn" href={`mailto:${contacts.support}?subject=Xperia%20skin%20quote&body=${encodeURIComponent([
+        "Please confirm availability and postage to " + (destination?.country ?? "[your country]") + ".",
+        ...items.map(i => i.qty + " × " + i.name + " (" + i.sku + ")"),
+        "Subtotal " + usd(subtotal) + " USD"
+      ].join("\n"))}`}>Request a quote by email</a>
+      <p className="small muted">Send the prepared email to {contacts.support} for a confirmed total. No payment is taken.</p>
+    </>}
   </>;
 }
 
-export function SavedSkins({shipping, products}: Props & { products: Product[] }) {
+export function BrowserCart({shipping, products}: Props & { products: Product[] }) {
   const {ready, lines, remove, setQty} = useCart();
   const items = products.flatMap(p => {
     const line = lines.find(l => l.sku === p.sku);
     return line ? [{...p, qty: line.qty}] : [];
   });
-  if (!ready) return null;
+  useEffect(() => {
+    if (!ready) return;
+    for (const line of lines) {
+      if (!products.some(p => p.sku === line.sku)) remove(line.sku);
+    }
+  }, [ready, lines, products, remove]);
+  if (!ready) return <p role="status">Loading your cart…</p>;
   return <section className="panel stack saved-skins">
-    <h2>Saved skins</h2>
-    <p className="muted">Saved in this browser. {items.length ? "Compare one parcel below. PayPal links check out each design separately and shipping may differ." : "Save a design from its product page to estimate delivery here."}</p>
+    <h2>{items.length ? "Your skins" : "Your cart is empty"}</h2>
+    <p className="muted">Saved in this browser. {items.length ? "Adjust quantities and choose a delivery destination." : "Choose a skin to get started."}</p>
     {items.map(i => <div className="saved-line" key={i.sku}>
       <Link href={i.href}>{i.name}</Link>
+      <strong>{usd(i.price * i.qty)}</strong>
       <select className="input" aria-label={"Quantity for " + i.name} value={i.qty} onChange={e => setQty(i.sku, Number(e.target.value))}>
         {Array.from({length:10},(_,j) => <option key={j}>{j+1}</option>)}
       </select>
       <button type="button" onClick={() => remove(i.sku)}>Remove</button>
     </div>)}
-    {items.length > 0 && <ParcelPreview items={items} shipping={shipping} />}
+    {items.length > 0 && <ParcelPreview items={items} shipping={shipping} quote />}
     <Link href="/shop">Browse skins →</Link>
   </section>;
 }

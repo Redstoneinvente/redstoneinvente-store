@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LINKS_MODE } from "@/lib/base";
+
 import { useCart } from "./cart";
 
 const NAV = [
@@ -42,12 +42,12 @@ export function Header() {
               {n.label}
             </Link>
           ))}
-          {!LINKS_MODE && <Link href="/cart" className="cart-link" aria-current={path === "/cart" ? "page" : undefined}>
+          <Link href="/cart" className="cart-link" aria-current={path === "/cart" ? "page" : undefined}>
             Cart
-            <span className="cart-count" aria-label={ready ? `${count} item${count === 1 ? "" : "s"}` : undefined}>
+            <span className="cart-count" aria-live="polite" aria-label={ready ? `${count} item${count === 1 ? "" : "s"}` : undefined}>
               {ready ? count : ""}
             </span>
-          </Link>}
+          </Link>
         </nav>
       </div>
     </header>

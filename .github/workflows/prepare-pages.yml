@@ -16,12 +16,13 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npm test -- src/lib/parcel.test.ts
+      - run: npm test
       - run: bash scripts/build-preview.sh /redstoneinvente-store
       - name: Stage static output on a branch based on gh-pages
         run: |
           grep -q 'compare-shell' preview-out/index.html
           test -f preview-out/account/index.html
+          test -f preview-out/cart/index.html
           git fetch origin gh-pages
           git worktree add --detach "$RUNNER_TEMP/site" FETCH_HEAD
           rsync -a --delete --exclude=.git preview-out/ "$RUNNER_TEMP/site/"

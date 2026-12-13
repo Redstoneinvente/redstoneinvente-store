@@ -1,9 +1,5 @@
-import { SavedSkins } from "@/components/parcel-preview";
-import { allVariantViews, shippingEstimates } from "@/lib/storefront";
-import { variants, devices } from "@/config/catalog";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { paypalLinks } from "@/config/paypal-links";
 import { store } from "@/config/store";
 import { LINKS_MODE } from "@/lib/base";
 
@@ -14,8 +10,7 @@ export const metadata: Metadata = {
 
 export default function Account() {
   const email = store.contactEmail();
-  const live = Object.values(paypalLinks).some((l) => l?.live);
-  const activity = live ? "https://www.paypal.com/myaccount/activities/" : "https://www.sandbox.paypal.com/myaccount/activities/";
+  const activity = "https://www.paypal.com/myaccount/activities/";
   const mail = (subject: string) => `mailto:${email}?subject=${encodeURIComponent(subject)}`;
 
   return (
@@ -25,18 +20,12 @@ export default function Account() {
         <h1 style={{ fontSize: "clamp(36px,5vw,60px)" }}>Your account.</h1>
         <p className="lede">
           {LINKS_MODE
-            ? "Save designs on this device and sign in to PayPal to see your purchases."
+            ? "Your cart is saved in this browser. Sign in to PayPal to see your purchases."
             : "No sign-up needed. Each order has its own page; the link is in your confirmation email."}
         </p>
       </header>
 
-      {LINKS_MODE && <SavedSkins shipping={shippingEstimates()} products={allVariantViews().flatMap(v =>
-        v.sellable && v.price != null ? [{
-          sku: v.sku, href: v.href, price: v.price,
-          grams: variants.find(p => p.sku === v.sku)?.packedWeightGrams ?? null,
-          name: [devices.find(d => d.id === v.device)?.short, v.design, v.colorwayName].join(" · ")
-        }] : []
-      )} />}
+      {LINKS_MODE && <p className="band-tight"><Link className="btn btn-ghost" href="/cart">View your cart</Link></p>}
       <div className="account-grid">
         {LINKS_MODE ? (
           <section className="panel stack" aria-labelledby="a-find">
@@ -47,12 +36,12 @@ export default function Account() {
             </p>
             <p>
               <a className="btn" href={activity} target="_blank" rel="noopener noreferrer">
-                {live ? "Sign in to PayPal" : "Open sandbox orders"}
+                Sign in to PayPal
               </a>
             </p>
             <p className="small muted">
               Paid by card without a PayPal account? Your PayPal receipt email has all the details, including the
-              transaction ID.{!live && " (This preview uses PayPal’s sandbox, so the button opens the sandbox.)"}
+              transaction ID.
             </p>
           </section>
         ) : (
@@ -80,7 +69,7 @@ export default function Account() {
             {LINKS_MODE ? " PayPal transaction ID" : " order number"}.
           </p>
           <p>
-            Unused skins in unopened packaging can be returned within 14 days of delivery.{" "}
+            For return enquiries, include your purchase date.{" "}
             <Link href="/policies/returns">Returns policy</Link>
           </p>
           {email && (

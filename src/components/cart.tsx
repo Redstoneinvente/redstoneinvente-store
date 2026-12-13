@@ -20,9 +20,13 @@ const Ctx = createContext<Cart | null>(null);
 function read(): CartLine[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "[]");
-    return Array.isArray(v)
-      ? v.filter((l) => typeof l?.sku === "string" && Number.isInteger(l?.qty) && l.qty > 0).slice(0, 50)
-      : [];
+    if (!Array.isArray(v)) return [];
+    const lines = new Map<string, number>();
+    for (const l of v.slice(0, 50)) {
+      if (typeof l?.sku === "string" && Number.isInteger(l.qty) && l.qty > 0)
+        lines.set(l.sku, Math.min(MAX, l.qty));
+    }
+    return Array.from(lines, ([sku, qty]) => ({sku, qty}));
   } catch {
     return [];
   }
@@ -35,7 +39,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setLines(read());
     setReady(true);
-    const onStorage = (e: StorageEvent) => e.key === KEY && setLines(read());
+    const onStorage = (e: StorageEvent) => (e.key === KEY || e.key === null) && setLines(read());
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);

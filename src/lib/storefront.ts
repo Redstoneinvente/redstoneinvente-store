@@ -1,3 +1,4 @@
+import { LINKS_MODE } from "./base";
 import fs from "node:fs";
 import path from "node:path";
 import { devices, variants, type Device, type Variant } from "@/config/catalog";
@@ -194,7 +195,8 @@ export function shippingEstimates(): ShippingEstimate[] {
     const options: ShippingOption[] = z.rates.map((r) => {
       const e = visible(r.estimate);
       const lowest = r.type === "flat" ? (r.amount ?? null) : (r.bands?.[0]?.amount ?? null);
-      const show = r.confirmed || !isProduction();
+      // Informational postage estimates only. Checkout uses confirmed rates.
+      const show = r.confirmed || !isProduction() || LINKS_MODE;
       return {
         label: r.label,
         carrier: r.carrier,

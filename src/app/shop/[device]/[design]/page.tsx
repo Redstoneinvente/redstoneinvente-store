@@ -184,7 +184,7 @@ export default async function ProductPage(props: P) {
                   <BuyWithPaypal
                     grams={variantsFor(device.id, design.id).find(item => item.sku === v.sku)?.packedWeightGrams ?? null}
                     sku={v.sku}
-                    url={paypalLinks[v.sku]?.url ?? null}
+                    url={paypalLinks[v.sku]?.live || !isProduction() ? paypalLinks[v.sku]?.url ?? null : null}
                     sandbox={paypalLinks[v.sku]?.live === false}
                     price={v.price}
                     deviceName={device.name}
@@ -259,7 +259,7 @@ export default async function ProductPage(props: P) {
                 ))}
               </ul>
               <p className="small muted" style={{ marginTop: 8 }}>
-                {LINKS_MODE ? "Every order ships tracked. The exact charge for your address is added on PayPal before you pay." : "Exact charges for your address are shown in the cart before payment."}
+                {LINKS_MODE ? "Choose your destination in the cart for a shipping estimate." : "Exact charges for your address are shown in the cart before payment."}
               </p>
             </div>
             <div className="fact">

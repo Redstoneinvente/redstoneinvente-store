@@ -601,3 +601,14 @@ table.t .num { text-align: right; font-variant-numeric: tabular-nums; white-spac
 
 .hero-stage .hero-phone:nth-child(1) { aspect-ratio: .4213; }
 .hero-stage .pr-tilt::after { content: ""; position: absolute; inset: 0; border-radius: 12% / 5.5%; box-shadow: inset 1px 1px 1px #fff5, inset -1px -2px 2px #0006; background: linear-gradient(123deg, #fff2, transparent 32%, transparent 68%, #ffffff0a); pointer-events: none; }
+@media (max-width: 480px) {
+  .header-in { gap: 4px; }
+  .header .wordmark { font-size: clamp(14px,4vw,18px); gap: 5px; }
+  .nav a { padding: 10px 5px; font-size: 13px; }
+  .cart-link { gap: 4px; }
+  .saved-line a { flex-basis: 100%; }
+}
+@media (max-width: 360px) {
+  .header .wordmark-mark { display: none; }
+  .nav a { padding-inline: 3px; }
+}

@@ -17,7 +17,7 @@ export function AddToCart({
   priceText: string;
   max?: number;
 }) {
-  const { add, lines } = useCart();
+  const { add, lines, ready } = useCart();
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
@@ -49,14 +49,14 @@ export function AddToCart({
           <output aria-live="polite" aria-label={`Quantity ${qty}`}>{qty}</output>
           <button type="button" onClick={() => setQty((q) => Math.min(Math.max(1, limit), q + 1))} disabled={qty >= limit} aria-label="Increase quantity">+</button>
         </div>
-        <button ref={btn} type="button" className="btn" style={{ flex: 1, minWidth: 180 }} onClick={doAdd} disabled={limit < 1}>
-          {limit < 1 && inCart > 0 ? "All available stock is in your cart" : "Add to cart"}
+        <button ref={btn} type="button" className="btn" style={{ flex: 1, minWidth: 180 }} onClick={doAdd} disabled={!ready || limit < 1}>
+          {limit < 1 && inCart > 0 ? "Cart limit reached" : "Add to cart"}
         </button>
       </div>
       <p role="status" aria-live="polite" className="small" style={{ minHeight: 22 }}>
         {added && (
           <>
-            Added {label} to your cart. <Link href="/cart">View cart and checkout</Link>
+            Added {label} to your cart. <Link href="/cart">View cart</Link>
           </>
         )}
       </p>
@@ -69,7 +69,7 @@ export function AddToCart({
         {added ? (
           <Link className="btn" href="/cart" tabIndex={showBar ? 0 : -1}>View cart</Link>
         ) : (
-          <button type="button" className="btn" onClick={doAdd} disabled={limit < 1} tabIndex={showBar ? 0 : -1}>Add to cart</button>
+          <button type="button" className="btn" onClick={doAdd} disabled={!ready || limit < 1} tabIndex={showBar ? 0 : -1}>Add to cart</button>
         )}
       </div>
     </div>

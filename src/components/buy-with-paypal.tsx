@@ -1,8 +1,8 @@
 "use client";
 
 import { ParcelPreview } from "./parcel-preview";
-import { useCart } from "./cart";
-import Link from "next/link";
+
+import { AddToCart } from "./add-to-cart";
 import { useEffect, useId, useState } from "react";
 import type { ShippingEstimate } from "@/lib/storefront";
 
@@ -32,8 +32,6 @@ export function BuyWithPaypal({
 }) {
   const id = useId();
   const [available, setAvailable] = useState(false);
-  const {lines, add, ready} = useCart();
-  const saved = lines.some(l => l.sku === sku);
   const [confirmed, setConfirmed] = useState(false);
   const [nudge, setNudge] = useState(false);
 
@@ -48,8 +46,8 @@ export function BuyWithPaypal({
   return (
     <div className="buybar paypal-buy" data-sku={sku}>
       <ParcelPreview items={[{grams, price, qty: 1}]} shipping={shipping} onAvailable={setAvailable} />
-      {saved ? <Link href="/account">Saved · Estimate multiple skins →</Link> :
-        <button className="btn btn-ghost" type="button" disabled={!ready} onClick={() => add(sku)}>Save on this device</button>}
+      <AddToCart sku={sku} available={10} label={label} priceText={fmt(price)} />
+      {url && <>
       <label className="check">
         <input
           type="checkbox"
@@ -64,19 +62,15 @@ export function BuyWithPaypal({
       </label>
       {nudge && <span id={`${id}-n`} className="err" role="alert">Please confirm your phone model first. Each skin fits one model only.</span>}
 
-      {url ? (
+
         <button type="button" className="btn btn-paypal" onClick={buy} disabled={!available}>
-          Buy with PayPal · {fmt(price)}
+          Buy one with PayPal · {fmt(price)}
         </button>
-      ) : (
-        <button type="button" className="btn" disabled>Checkout opens soon</button>
-      )}
       <p className="small muted">
-        {url
-          ? `${label}. You’ll pay on PayPal’s secure page and get a receipt from PayPal.`
-          : "Online checkout for this skin isn’t open yet."}
-        {url && sandbox && <strong> Test link: PayPal sandbox, no real money.</strong>}
+        {label}. PayPal checkout covers one skin. Request a combined quote in the cart for larger orders.
+        {sandbox && <strong> Test link: PayPal sandbox, no real money.</strong>}
       </p>
+      </>}
     </div>
   );
 }
